@@ -319,7 +319,19 @@ const edgeSpecCodes = ['XT2601', 'XT2507', 'XT2401-2', 'XT2307-1'];
 const edgeWithSpecs = specModels.filter((model) => edgeSpecCodes.includes(model.xtCode));
 check(motoGSpecCodes.every((code) => specModels.some((model) => model.xtCode === code)), 'A US Moto G record lost its Motorola-published facts');
 check(edgeWithSpecs.length === 0 || edgeWithSpecs.length === edgeSpecCodes.length, `Expected all four Edge records with Motorola-published facts, found ${edgeWithSpecs.length}`);
-check(specModels.length === motoGSpecCodes.length + edgeWithSpecs.length, `Unexpected model records with Motorola-published facts: ${specModels.length}`);
+// 2026-11-28: the Moto G24 (XT2323) and Moto E13 (XT2345) carry facts as a set, from Motorola US specifications pages in
+// French text (labelled so) and English hardware pages. The E13 fingerprint row must say no reader is listed.
+const extraSpecCodes = ['XT2323', 'XT2345'];
+const extraWithSpecs = specModels.filter((model) => extraSpecCodes.includes(model.xtCode));
+check(extraWithSpecs.length === 0 || extraWithSpecs.length === extraSpecCodes.length, `Expected the Moto G24 and Moto E13 records with Motorola-published facts as a set, found ${extraWithSpecs.length}`);
+check(extraWithSpecs.every((model) => /\(French text\)$/.test(model.specsLabel || '') && model.hardwareUrl && model.specs.length === 13), 'Moto G24 or Moto E13 facts lack the French text label, the hardware page or a row');
+check(extraWithSpecs.every((model) => model.xtCode !== 'XT2345' || /^None listed/.test(model.specs.find((row) => row.key === 'fingerprint')?.value || '')), 'Moto E13 fingerprint row must say that no reader is listed');
+for (const guide of allGuides) {
+  const html = await readFile(join(outputDir, 'guides', guide.slug, 'index.html'), 'utf8');
+  const due = guide.topic.slug === 'fingerprint-sensor' && /^None listed/.test(guide.model.specs?.find((row) => row.key === 'fingerprint')?.value || '');
+  check(html.includes('data-no-reader') === due, `${guide.slug}: no-reader note ${due ? 'missing' : 'not expected'}`);
+}
+check(specModels.length === motoGSpecCodes.length + edgeWithSpecs.length + extraWithSpecs.length, `Unexpected model records with Motorola-published facts: ${specModels.length}`);
 const specsDateOf = (model) => model.specsOn || model.checkedOn;
 const specsUrlOf = (model) => model.specsUrl || model.supportUrl;
 const latest = (...dates) => dates.filter(Boolean).sort().pop();
@@ -444,6 +456,12 @@ for (const file of htmlFiles) {
   check(edgeIn.length === 0 || edgeIn.length === edgeCodes.length, `chargingSpecs: Edge records must be added as a set, found ${edgeIn.join(', ')}`);
   check(hub.includes('<h2>Charging specs by model</h2>') && !/Moto G models? in the/.test(hub), 'charging-port: heading or intro still limited to Moto G');
   check(new Set(chargingSpecs.map((row) => row.xtCode)).size === chargingSpecs.length, 'chargingSpecs: duplicate XT code');
+  // 2026-11-28: the intro counts every family in the table (no 'US Moto G' limit), and the Moto G24 and Moto E13 rows come
+  // as a set with their low wired rates named in the bench notes.
+  const extraIn = ['XT2323', 'XT2345'].filter((code) => chargingSpecs.some((row) => row.xtCode === code));
+  check(extraIn.length === 0 || extraIn.length === 2, `chargingSpecs: Moto G24 and Moto E13 rows must be added as a set, found ${extraIn.join(', ')}`);
+  check(!hub.includes('US Moto G models'), 'charging-port: intro still says US Moto G models');
+  if (extraIn.length) check(hub.includes('1 Moto E model') && hub.includes('10W on the Moto E13') && hub.includes('15W on the Moto G24') && hub.includes('from 10W to 125W'), 'charging-port: intro or bench notes miss the Moto E13 and Moto G24 rows');
   chargingSpecs.forEach((record, index) => {
     const model = models.find((item) => item.xtCode === record.xtCode);
     check(Boolean(model), `chargingSpecs: ${record.xtCode} has no model record`);
