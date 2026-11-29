@@ -800,8 +800,11 @@ const photoRoutes = new Map(models.filter((model) => model.partPhotos).flatMap((
 const chargingRoutes = new Set([`topics/${chargingTopicSlug}`, ...allGuides.filter((guide) => guide.topic.slug === chargingTopicSlug).map((guide) => `guides/${guide.slug}`)]);
 // 2026-11-24: vibration checks on the vibration motor hub; its 24 guides link to it or show the model's own checks.
 const vibrationRoutes = new Set([`topics/${vibrationTopicSlug}`, ...allGuides.filter((guide) => guide.topic.slug === vibrationTopicSlug).map((guide) => `guides/${guide.slug}`)]);
+// 2026-11-29: every record now carries dated catalog listings; a hub and its guides are at least that record's catalog
+// date (records with facts already get it through specRoutes; this covers the records without facts).
+const catalogRoutes = new Map(models.filter((model) => model.catalogListings).flatMap((model) => [[`models/${model.slug}`, model.checkedOn], ...allGuides.filter((guide) => guide.model.slug === model.slug).map((guide) => [`guides/${guide.slug}`, model.checkedOn])]));
 const lastmodFor = (route) => {
-  const base = [baseLastmod(route), vibrationRoutes.has(route) ? vibrationChecksOn : ''].sort().pop();
+  const base = [baseLastmod(route), vibrationRoutes.has(route) ? vibrationChecksOn : '', catalogRoutes.get(route) || ''].sort().pop();
   return /^guides\/./.test(route) && guideMetaLinksOn > base ? guideMetaLinksOn : base;
 };
 // 2026-11-20: new /razr-screens/ page; links to it added on /models/, /parts/, /xt-code/ and the display assembly hub.

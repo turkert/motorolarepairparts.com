@@ -336,7 +336,7 @@ const specsDateOf = (model) => model.specsOn || model.checkedOn;
 const specsUrlOf = (model) => model.specsUrl || model.supportUrl;
 const latest = (...dates) => dates.filter(Boolean).sort().pop();
 // 2026-11-21: a guide whose topic keys match none of the model's rows shows no 'Rows marked' lead and carries the correction date.
-const specLeadFixed = (model, topicSlug) => (specTopicKeys[topicSlug] || []).filter((key) => key !== 'haptics').length > 0 && !(specTopicKeys[topicSlug] || []).some((key) => model.specs.some((row) => row.key === key));
+const specLeadFixed = (model, topicSlug) => Boolean(model.specs) && (specTopicKeys[topicSlug] || []).filter((key) => key !== 'haptics').length > 0 && !(specTopicKeys[topicSlug] || []).some((key) => model.specs.some((row) => row.key === key));
 const guideDate = (model, topicSlug) => latest(specLeadFixed(model, topicSlug) ? '2026-11-21' : '', topicSlug === 'charging-port' ? chargingSpecsOn : '', topicSlug === 'vibration-motor' ? vibrationChecksOn : '', model.partPhotos?.some((photo) => photo.topic === topicSlug) ? model.photosCheckedOn : '', specsDateOf(model), model.catalogListings ? model.checkedOn : '');
 const escText = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 for (const model of specModels) {
@@ -375,7 +375,17 @@ const catalogEdgeCount = catalogEdge.filter((code) => catalogModels.some((model)
 // 2026-11-25: the four 2026 US Moto G records (XT2613, XT2615, XT2617, XT2619) also carry catalog listings as a set.
 const catalog2026 = ['XT2613', 'XT2615', 'XT2617', 'XT2619'];
 const catalog2026Count = catalog2026.filter((code) => catalogModels.some((model) => model.xtCode === code)).length;
-check(catalogBase.every((code) => catalogModels.some((model) => model.xtCode === code)) && (catalogEdgeCount === 0 || catalogEdgeCount === catalogEdge.length) && (catalog2026Count === 0 || catalog2026Count === catalog2026.length) && catalogModels.every((model) => [...catalogBase, ...catalogEdge, ...catalog2026].includes(model.xtCode)), `Expected catalog listings for ${catalogBase.join(', ')} and all or none of ${catalogEdge.join(', ')} and of ${catalog2026.join(', ')}, found ${catalogModels.map((model) => model.xtCode).join(', ')}`);
+// 2026-11-29: the remaining 13 records were rechecked, so every model record now carries dated catalog listings and no
+// guide or hub shows the original 2026-09-12 catalog date.
+const catalogAllOn = '2026-11-29';
+const catalogAll = ['XT2515', 'XT2513', 'XT2517-1/2/3', 'XT2527', 'XT2437', 'XT2433', 'XT2323', 'XT2345', 'XT2159', 'XT2155', 'XT2143', 'XT2113', 'XT1929'];
+const catalogAllCount = catalogAll.filter((code) => catalogModels.some((model) => model.xtCode === code)).length;
+// Before the 2026-11-29 data lands the 13 records have none (all or none, as for the earlier sets).
+check(catalogBase.every((code) => catalogModels.some((model) => model.xtCode === code)) && catalogEdgeCount === catalogEdge.length && catalog2026Count === catalog2026.length && (catalogAllCount === 0 || (catalogModels.length === models.length && catalogAll.every((code) => models.find((model) => model.xtCode === code)?.checkedOn === catalogAllOn))), `Expected catalog listings on every record or none of ${catalogAll.join(', ')} (dated ${catalogAllOn}), found ${catalogModels.map((model) => model.xtCode).join(', ')}`);
+if (catalogAllCount) for (const guide of allGuides) {
+  const html = await readFile(join(outputDir, 'guides', guide.slug, 'index.html'), 'utf8');
+  check(!html.includes(`catalog checked ${site.verifiedOn}`) && !html.includes(`Catalog check ${site.verifiedOn}`), `${guide.slug}: still shows the ${site.verifiedOn} catalog date`);
+}
 for (const model of catalogModels) {
   check(/^\d{4}-\d{2}-\d{2}$/.test(model.checkedOn || '') && model.checkedOn !== site.verifiedOn && model.catalogNote && !/[\u2013\u2014]/.test(model.catalogNote), `${model.slug}: catalog listings need a new checkedOn date and a note without dashes`);
   check(model.catalogListings.length > 0 && model.catalogListings.every((item) => item.title && /^\d{6,12}$/.test(item.item) && !/[\u2013\u2014]/.test(item.title) && (item.topic === 'other' || topics.some((topic) => topic.slug === item.topic))) && new Set(model.catalogListings.map((item) => item.item)).size === model.catalogListings.length, `${model.slug}: catalog listings need unique item numbers, titles and known topics`);
@@ -481,7 +491,7 @@ for (const file of htmlFiles) {
   check(sitemap.includes(`<loc>${site.origin}/topics/charging-port/</loc><lastmod>${chargingSpecsOn}</lastmod>`), 'charging-port: hub lastmod is not the charging specs date');
   for (const guide of allGuides.filter((item) => item.topic.slug === 'charging-port')) {
     const html = await readFile(join(outputDir, 'guides', guide.slug, 'index.html'), 'utf8');
-    const due = guide.model.specs ? guideDate(guide.model, 'charging-port') : chargingSpecsOn;
+    const due = guide.model.specs || guide.model.catalogListings ? guideDate(guide.model, 'charging-port') : chargingSpecsOn;
     check(html.includes('<p data-charging-link>') && html.includes('href="/topics/charging-port/#charging-specs"') && html.includes(`"dateModified":"${due}"`), `${guide.slug}: missing charging specs link or dateModified`);
     check(sitemap.includes(`<loc>${site.origin}/guides/${guide.slug}/</loc><lastmod>${latest(due, guideMetaLinksOn)}</lastmod>`), `${guide.slug}: lastmod is not ${latest(due, guideMetaLinksOn)}`);
   }
@@ -515,7 +525,7 @@ for (const file of htmlFiles) {
       check(!html.includes('data-vibration-checks') && !html.includes('data-vibration-link'), `${guide.slug}: carries vibration checks outside the vibration topic`);
       continue;
     }
-    const due = guide.model.specs ? guideDate(guide.model, 'vibration-motor') : vibrationChecksOn;
+    const due = guide.model.specs || guide.model.catalogListings ? guideDate(guide.model, 'vibration-motor') : vibrationChecksOn;
     check((html.match(/data-vibration-link/g) || []).length === 1 && html.includes('href="/topics/vibration-motor/#vibration-checks"') && html.includes(`"dateModified":"${due}"`) && sitemap.includes(`<loc>${site.origin}/guides/${guide.slug}/</loc><lastmod>${due}</lastmod>`), `${guide.slug}: missing vibration checks link, dateModified or lastmod ${due}`);
     check(html.includes('data-vibration-checks') === Boolean(record) && (!record || record.sources.every((source) => (html.split(source.url).length - 1) >= 3) && html.includes(`opened ${vibrationChecksOn}`)), `${guide.slug}: model vibration checks or their sources do not match the record`);
   }
