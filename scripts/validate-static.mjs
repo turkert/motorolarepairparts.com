@@ -255,6 +255,16 @@ check(guideIndex.every((entry) => entry.partsUrl?.startsWith('https://parts4cell
 
 const sitemap = await readFile(join(outputDir, 'sitemap.xml'), 'utf8');
 const sitemapUrls = captures(sitemap, /<loc>([^<]+)<\/loc>/g);
+// 2026-11-30: the Moto G24 record's XT code is XT2423 (Motorola Declarations of Conformity: XT2423-2, XT2423-3 and
+// XT2425-2 are the moto g24, XT2323-1 the motorola razr 40); its slug keeps xt2323. g24Code follows the data so the scripts
+// commit also validates the previous data commit. A record with codeNote dates its hub and guides, /xt-code/, /models/,
+// /guides/, /parts/, /motorola-parts-prices/ and the 15 topic hubs (lm raises an expected lastmod to that date).
+const g24Code = models.find((model) => model.slug === 'moto-g24-xt2323-2024')?.xtCode || 'XT2323';
+const codeNoteModels = models.filter((model) => model.codeNote);
+const codeTouch = (model) => codeNoteModels.filter((item) => item === model || (item.codeNote.alsoOn || []).includes(model.xtCode)).map((item) => item.codeNote.on).sort().pop() || '';
+const codeFixOn = codeNoteModels.map((model) => model.codeNote.on).sort().pop() || '';
+const codeFixRoutes = new Set(codeFixOn ? ['xt-code', 'models', 'guides', 'parts', 'motorola-parts-prices', ...topics.map((topic) => `topics/${topic.slug}`), ...models.filter((model) => codeTouch(model)).flatMap((model) => [`models/${model.slug}`, ...allGuides.filter((guide) => guide.model.slug === model.slug).map((guide) => `guides/${guide.slug}`)])] : []);
+const lm = (route, date) => (codeFixRoutes.has(route) && codeFixOn > date ? codeFixOn : date);
 check(sitemapUrls.length === H - 1, `Sitemap has ${sitemapUrls.length} URLs, expected ${H - 1}`);
 check(new Set(sitemapUrls).size === H - 1, 'Sitemap URLs are not unique');
 check(!sitemapUrls.some((url) => /\/(?:disclosure|editorial)\//.test(url)), 'Sitemap contains removed detail routes');
@@ -321,7 +331,7 @@ check(motoGSpecCodes.every((code) => specModels.some((model) => model.xtCode ===
 check(edgeWithSpecs.length === 0 || edgeWithSpecs.length === edgeSpecCodes.length, `Expected all four Edge records with Motorola-published facts, found ${edgeWithSpecs.length}`);
 // 2026-11-28: the Moto G24 (XT2323) and Moto E13 (XT2345) carry facts as a set, from Motorola US specifications pages in
 // French text (labelled so) and English hardware pages. The E13 fingerprint row must say no reader is listed.
-const extraSpecCodes = ['XT2323', 'XT2345'];
+const extraSpecCodes = [g24Code, 'XT2345'];
 const extraWithSpecs = specModels.filter((model) => extraSpecCodes.includes(model.xtCode));
 check(extraWithSpecs.length === 0 || extraWithSpecs.length === extraSpecCodes.length, `Expected the Moto G24 and Moto E13 records with Motorola-published facts as a set, found ${extraWithSpecs.length}`);
 check(extraWithSpecs.every((model) => /\(French text\)$/.test(model.specsLabel || '') && model.hardwareUrl && model.specs.length === 13), 'Moto G24 or Moto E13 facts lack the French text label, the hardware page or a row');
@@ -337,7 +347,7 @@ const specsUrlOf = (model) => model.specsUrl || model.supportUrl;
 const latest = (...dates) => dates.filter(Boolean).sort().pop();
 // 2026-11-21: a guide whose topic keys match none of the model's rows shows no 'Rows marked' lead and carries the correction date.
 const specLeadFixed = (model, topicSlug) => Boolean(model.specs) && (specTopicKeys[topicSlug] || []).filter((key) => key !== 'haptics').length > 0 && !(specTopicKeys[topicSlug] || []).some((key) => model.specs.some((row) => row.key === key));
-const guideDate = (model, topicSlug) => latest(specLeadFixed(model, topicSlug) ? '2026-11-21' : '', topicSlug === 'charging-port' ? chargingSpecsOn : '', topicSlug === 'vibration-motor' ? vibrationChecksOn : '', model.partPhotos?.some((photo) => photo.topic === topicSlug) ? model.photosCheckedOn : '', specsDateOf(model), model.catalogListings ? model.checkedOn : '');
+const guideDate = (model, topicSlug) => latest(codeTouch(model), specLeadFixed(model, topicSlug) ? '2026-11-21' : '', topicSlug === 'charging-port' ? chargingSpecsOn : '', topicSlug === 'vibration-motor' ? vibrationChecksOn : '', model.partPhotos?.some((photo) => photo.topic === topicSlug) ? model.photosCheckedOn : '', specsDateOf(model), model.catalogListings ? model.checkedOn : '');
 const escText = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 for (const model of specModels) {
   check(specsUrlOf(model) !== sources.motorolaSupport && new URL(specsUrlOf(model)).hostname === 'en-us.support.motorola.com' && /specifications/i.test(model.specsLabel || model.supportLabel || '') && (!model.hardwareUrl || (new URL(model.hardwareUrl).hostname === 'en-us.support.motorola.com' && model.hardwareLabel)), `${model.slug}: specs need a Motorola US specifications page and, if given, a labelled hardware page`);
@@ -346,7 +356,7 @@ for (const model of specModels) {
   const hub = await readFile(join(outputDir, 'models', model.slug, 'index.html'), 'utf8');
   check(model.specs.every((row) => hub.includes(`<th scope="row">${escText(row.label)}</th><td>${escText(row.value)}</td>`)), `${model.slug}: hub is missing a Motorola-published fact`);
   check(hub.includes(`href="${specsUrlOf(model)}">specifications</a>`) && (!model.hardwareUrl || hub.includes(model.hardwareUrl)) && hub.includes(`opened ${specsDateOf(model)}`) && !hub.includes('spec-flag'), `${model.slug}: hub spec table lacks its dated sources or marks rows`);
-  const hubDate = latest(model.partPhotos?.length ? model.photosCheckedOn : '', specsDateOf(model), model.catalogListings ? model.checkedOn : '');
+  const hubDate = latest(codeTouch(model), model.partPhotos?.length ? model.photosCheckedOn : '', specsDateOf(model), model.catalogListings ? model.checkedOn : '');
   check(sitemap.includes(`<loc>${site.origin}/models/${model.slug}/</loc><lastmod>${hubDate}</lastmod>`), `${model.slug}: hub lastmod is not ${hubDate}`);
   for (const guide of allGuides.filter((item) => item.model.slug === model.slug)) {
     const html = await readFile(join(outputDir, 'guides', guide.slug, 'index.html'), 'utf8');
@@ -378,7 +388,7 @@ const catalog2026Count = catalog2026.filter((code) => catalogModels.some((model)
 // 2026-11-29: the remaining 13 records were rechecked, so every model record now carries dated catalog listings and no
 // guide or hub shows the original 2026-09-12 catalog date.
 const catalogAllOn = '2026-11-29';
-const catalogAll = ['XT2515', 'XT2513', 'XT2517-1/2/3', 'XT2527', 'XT2437', 'XT2433', 'XT2323', 'XT2345', 'XT2159', 'XT2155', 'XT2143', 'XT2113', 'XT1929'];
+const catalogAll = ['XT2515', 'XT2513', 'XT2517-1/2/3', 'XT2527', 'XT2437', 'XT2433', g24Code, 'XT2345', 'XT2159', 'XT2155', 'XT2143', 'XT2113', 'XT1929'];
 const catalogAllCount = catalogAll.filter((code) => catalogModels.some((model) => model.xtCode === code)).length;
 // Before the 2026-11-29 data lands the 13 records have none (all or none, as for the earlier sets).
 check(catalogBase.every((code) => catalogModels.some((model) => model.xtCode === code)) && catalogEdgeCount === catalogEdge.length && catalog2026Count === catalog2026.length && (catalogAllCount === 0 || (catalogModels.length === models.length && catalogAll.every((code) => models.find((model) => model.xtCode === code)?.checkedOn === catalogAllOn))), `Expected catalog listings on every record or none of ${catalogAll.join(', ')} (dated ${catalogAllOn}), found ${catalogModels.map((model) => model.xtCode).join(', ')}`);
@@ -468,7 +478,7 @@ for (const file of htmlFiles) {
   check(new Set(chargingSpecs.map((row) => row.xtCode)).size === chargingSpecs.length, 'chargingSpecs: duplicate XT code');
   // 2026-11-28: the intro counts every family in the table (no 'US Moto G' limit), and the Moto G24 and Moto E13 rows come
   // as a set with their low wired rates named in the bench notes.
-  const extraIn = ['XT2323', 'XT2345'].filter((code) => chargingSpecs.some((row) => row.xtCode === code));
+  const extraIn = [g24Code, 'XT2345'].filter((code) => chargingSpecs.some((row) => row.xtCode === code));
   check(extraIn.length === 0 || extraIn.length === 2, `chargingSpecs: Moto G24 and Moto E13 rows must be added as a set, found ${extraIn.join(', ')}`);
   check(!hub.includes('US Moto G models'), 'charging-port: intro still says US Moto G models');
   if (extraIn.length) check(hub.includes('1 Moto E model') && hub.includes('10W on the Moto E13') && hub.includes('15W on the Moto G24') && hub.includes('from 10W to 125W'), 'charging-port: intro or bench notes miss the Moto E13 and Moto G24 rows');
@@ -488,7 +498,7 @@ for (const file of htmlFiles) {
     }
   });
   check(hub.includes('id="charging-specs"') && hub.includes(`Charging specs updated ${chargingSpecsOn}`) && hub.includes(`"dateModified":"${chargingSpecsOn}"`) && hub.includes('<title>Motorola charging port specs and repair guides by model</title>'), 'charging-port: hub lacks the table anchor, dated eyebrow, CollectionPage date or title');
-  check(sitemap.includes(`<loc>${site.origin}/topics/charging-port/</loc><lastmod>${chargingSpecsOn}</lastmod>`), 'charging-port: hub lastmod is not the charging specs date');
+  check(sitemap.includes(`<loc>${site.origin}/topics/charging-port/</loc><lastmod>${lm('topics/charging-port', chargingSpecsOn)}</lastmod>`), 'charging-port: hub lastmod is not the charging specs date');
   for (const guide of allGuides.filter((item) => item.topic.slug === 'charging-port')) {
     const html = await readFile(join(outputDir, 'guides', guide.slug, 'index.html'), 'utf8');
     const due = guide.model.specs || guide.model.catalogListings ? guideDate(guide.model, 'charging-port') : chargingSpecsOn;
@@ -511,7 +521,7 @@ for (const file of htmlFiles) {
   check(/^\d{4}-\d{2}-\d{2}$/.test(vibrationChecksOn) && new URL(vibrationSources.troubleshooter.url).hostname === 'en-us.support.motorola.com', 'vibration: needs a check date and a Motorola US troubleshooter source');
   check(rows.length === vibrationModelChecks.length && vibrationModelChecks.length >= 1 && new Set(vibrationModelChecks.map((row) => row.xtCode)).size === vibrationModelChecks.length, `vibration: expected ${vibrationModelChecks.length} unique hub rows, found ${rows.length}`);
   check(hub.includes('id="vibration-checks"') && (hub.match(/<li><span>\d<\/span>/g) || []).length === 5 && hub.includes(vibrationSources.troubleshooter.url) && hub.includes(`all opened ${vibrationChecksOn}`) && hub.includes('Our bench reading, not a Motorola statement') && hub.includes(`"dateModified":"${vibrationChecksOn}"`) && hub.includes(`Motorola checks added ${vibrationChecksOn}`) && hub.includes('href="#vibration-checks"'), 'vibration: hub lacks the section, its steps, dated sources, label or dateModified');
-  check(sitemap.includes(`<loc>${site.origin}/topics/vibration-motor/</loc><lastmod>${vibrationChecksOn}</lastmod>`), 'vibration: hub lastmod is not the checks date');
+  check(sitemap.includes(`<loc>${site.origin}/topics/vibration-motor/</loc><lastmod>${lm('topics/vibration-motor', vibrationChecksOn)}</lastmod>`), 'vibration: hub lastmod is not the checks date');
   vibrationModelChecks.forEach((record, index) => {
     const model = models.find((item) => item.xtCode === record.xtCode);
     check(Boolean(model), `vibration: ${record.xtCode} has no model record`);
@@ -561,7 +571,7 @@ for (const file of htmlFiles) {
     check((await readFile(join(outputDir, route, 'index.html'), 'utf8')).includes('href="/razr-screens/"'), `${route}: missing link to /razr-screens/`);
     // parts and the display assembly hub moved to priceCheckOn on 2026-11-27 (links to /motorola-parts-prices/).
     const expected = ['parts', 'topics/display-assembly'].includes(route) ? priceCheckOn : razrScreensOn;
-    check(sitemap.includes(`<loc>${site.origin}/${route}/</loc><lastmod>${expected}</lastmod>`), `${route}: lastmod is not ${expected}`);
+    check(sitemap.includes(`<loc>${site.origin}/${route}/</loc><lastmod>${lm(route, expected)}</lastmod>`), `${route}: lastmod is not ${lm(route, expected)}`);
   }
   check(llms.includes(`${site.origin}/razr-screens/`), 'llms.txt: missing /razr-screens/');
 }
@@ -580,7 +590,7 @@ for (const file of htmlFiles) {
   }
   check(!library.includes('class="library-card"'), 'guides: the old 360-card grid is back');
   check(Buffer.byteLength(library) < 130000, `guides: page is ${Buffer.byteLength(library)} bytes, budget 130000`);
-  check(sitemap.includes(`<loc>${site.origin}/guides/</loc><lastmod>2026-11-26</lastmod>`), 'guides: lastmod is not 2026-11-26');
+  check(sitemap.includes(`<loc>${site.origin}/guides/</loc><lastmod>${lm('guides', '2026-11-26')}</lastmod>`), 'guides: lastmod is not the expected date');
 }
 
 const manifest = JSON.parse(await readFile(join(outputDir, 'build-manifest.json'), 'utf8'));
@@ -610,14 +620,42 @@ check(manifest.htmlPages === H && manifest.sitemapUrls === H - 1, 'Build manifes
   const p4c = page.match(/href="https:\/\/parts4cells\.com[^"]*"/g) || [];
   check(p4c.length <= 2 && page.includes(`href="${priceAllNewUrl}"`) && page.includes(`href="${sources.parts4cellsMotorola}"`), 'prices: more than two Parts4Cells links or a required one is missing');
   check(!page.includes('$30.00'), 'prices: a placeholder $30.00 price is shown');
-  check(page.includes(`"dateModified":"${priceCheckOn}"`) && sitemap.includes(`<loc>${site.origin}/${route}/</loc><lastmod>${priceCheckOn}</lastmod>`), 'prices: dateModified or lastmod is wrong');
+  check(page.includes(`"dateModified":"${priceCheckOn}"`) && sitemap.includes(`<loc>${site.origin}/${route}/</loc><lastmod>${lm(route, priceCheckOn)}</lastmod>`), 'prices: dateModified or lastmod is wrong');
   check(!/[–—]/.test(page), 'prices: contains an en or em dash');
   for (const linking of ['', 'parts', 'topics/display-assembly']) {
     const html = await readFile(linking ? join(outputDir, linking, 'index.html') : join(outputDir, 'index.html'), 'utf8');
     check(html.includes(`href="/${route}/"`), `${linking || 'home'}: missing link to /${route}/`);
-    check(sitemap.includes(`<loc>${site.origin}/${linking ? `${linking}/` : ''}</loc><lastmod>${priceCheckOn}</lastmod>`), `${linking || 'home'}: lastmod is not ${priceCheckOn}`);
+    check(sitemap.includes(`<loc>${site.origin}/${linking ? `${linking}/` : ''}</loc><lastmod>${lm(linking, priceCheckOn)}</lastmod>`), `${linking || 'home'}: lastmod is not ${lm(linking, priceCheckOn)}`);
   }
   check(llms.includes(`${site.origin}/${route}/`), `llms.txt: missing /${route}/`);
+}
+
+// 2026-11-30: corrected XT code (codeNote). Only the Moto G24 record may carry one; when it does, the record is XT2423 with
+// its former code XT2323, both Motorola sources are dated, the hub (#model-numbers) and all 15 guides show the note once
+// with both sources, /xt-code/ explains the correction (#corrected-codes) and is dated, and no page still labels the G24
+// with XT2323 (the code may appear only in the note, the /xt-code/ section and the catalog note about the category name).
+check(codeNoteModels.every((model) => model.slug === 'moto-g24-xt2323-2024'), 'codeNote: only the Moto G24 record may carry a corrected code');
+for (const model of codeNoteModels) {
+  const note = model.codeNote;
+  check(model.xtCode === 'XT2423' && model.name === 'Moto G24 (XT2423/2024)' && note.formerCode === 'XT2323' && note.formerName === 'motorola razr 40' && note.codes.join() === 'XT2423-2,XT2423-3,XT2425-2' && (note.alsoOn || []).every((code) => models.some((item) => item.xtCode === code && item.catalogNote.includes(`Motorola lists ${model.xtCode} for the moto g24`))), `${model.slug}: corrected code, former code or Motorola model numbers are wrong`);
+  check(/^\d{4}-\d{2}-\d{2}$/.test(note.on) && note.sources.length === 2 && note.sources.every((source) => /^en-(us|gb)\.support\.motorola\.com$/.test(new URL(source.url).hostname) && source.label && source.detail), `${model.slug}: codeNote needs a date and two Motorola support sources`);
+  check(![note.text, note.history, model.context, model.catalogNote].some((text) => /[–—]/.test(text)), `${model.slug}: codeNote or notes contain a dash`);
+  check(chargingSpecs.every((row) => row.xtCode !== note.formerCode) && priceListings.every((item) => !(item.records || []).includes(note.formerCode)), `${model.slug}: a table still uses ${note.formerCode}`);
+  const hub = await readFile(join(outputDir, 'models', model.slug, 'index.html'), 'utf8');
+  check(hub.includes('id="model-numbers"') && (hub.match(/data-code-note/g) || []).length === 1 && note.sources.every((source) => hub.includes(`href="${source.url}"`)) && hub.includes(`Model numbers checked ${note.on}`) && hub.includes(`${model.year} · ${model.xtCode}`), `${model.slug}: hub lacks the dated model number note or its sources`);
+  for (const guide of allGuides.filter((item) => item.model.slug === model.slug)) {
+    const html = await readFile(join(outputDir, 'guides', guide.slug, 'index.html'), 'utf8');
+    check((html.match(/data-code-note/g) || []).length === 1 && note.sources.every((source) => (html.split(`href="${source.url}"`).length - 1) >= 2) && html.includes(`Primary identifier: ${model.xtCode}`), `${guide.slug}: model number note, its sources or the identifier is missing`);
+  }
+  const xt = await readFile(join(outputDir, 'xt-code', 'index.html'), 'utf8');
+  check(xt.includes('id="corrected-codes"') && note.sources.every((source) => xt.includes(`href="${source.url}"`)) && xt.includes(`"dateModified":"${codeFixOn}"`) && xt.includes('Updated November 30, 2026') && xt.includes(`<th scope="row">${model.xtCode}</th>`) && !xt.includes(`<th scope="row">${note.formerCode}</th>`), 'xt-code: corrected code section, sources, date or lookup row is wrong');
+  for (const file of htmlFiles) {
+    const html = await readFile(file, 'utf8');
+    check(![`(${note.formerCode})`, `(${note.formerCode}/`, `Primary identifier: ${note.formerCode}`, `Confirm ${note.formerCode}`, `· ${note.formerCode}`, `${note.formerCode} on the device`, `with ${note.formerCode} before`].some((label) => html.includes(label)), `${file}: still labels the ${model.shortName} as ${note.formerCode}`);
+    const plain = html.replace(/<div class="catalog-check" data-code-note>[\s\S]*?<\/div>/g, '').replace(/<section class="content-section" id="corrected-codes">[\s\S]*?<\/section>/g, '').replace(/Moto G24 \(XT2323 \/ 2024\), a code Motorola lists for the motorola razr 40/g, '');
+    check(!plain.includes(note.formerCode), `${file}: mentions ${note.formerCode} outside the model number note`);
+  }
+  check(!llms.includes(`(${note.formerCode}/`), `llms.txt: still labels the ${model.shortName} as ${note.formerCode}`);
 }
 
 if (failures.length) {
