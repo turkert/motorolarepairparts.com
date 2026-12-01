@@ -5,6 +5,10 @@ import { allGuides, chargingSpecs, chargingSpecsOn, models, priceAllNewCount, pr
 
 // Display order: newest model year first, otherwise the original order (guide numbers stay stable).
 const modelsByRecency = [...models].sort((a, b) => (b.year >= 2026) - (a.year >= 2026));
+// 2026-12-01: /models/ groups records by family (largest first), newest year first inside each family.
+const modelFamilies = [...new Set(models.map((model) => model.family))].sort((a, b) => models.filter((m) => m.family === b).length - models.filter((m) => m.family === a).length || a.localeCompare(b));
+const familySlug = (family) => family.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const modelsByFamily = (family) => models.filter((model) => model.family === family).sort((a, b) => b.year - a.year || a.shortName.localeCompare(b.shortName));
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outputDir = resolve(projectRoot, 'dist-static');
@@ -102,12 +106,6 @@ const specsUrlOf = (model) => model.specsUrl || model.supportUrl;
 const specsLabelOf = (model) => model.specsLabel || model.supportLabel;
 const supportOpened = (model) => (model.specs && specsUrlOf(model) === model.supportUrl ? specsDate(model) : checkedOn(model));
 const reviewDate = (model) => [checkedOn(model), model.specs ? specsDate(model) : ''].sort().pop();
-
-function newModelsNote() {
-  const added = models.filter((model) => model.year >= 2026);
-  if (!added.length) return '';
-  return `Added November 7, 2026: ${added.map((model) => `${esc(model.shortName)} (${esc(model.xtCode)})`).join(', ')}, each with ${topics.length} component guides and its live parts category.`;
-}
 
 // Visible breadcrumb trail and matching BreadcrumbList JSON-LD from one list (added 2026-11-08).
 // Each item is { name, route }; the last item is the current page.
@@ -455,7 +453,12 @@ function guidePage(guide) {
 }
 
 function modelsIndexPage() {
-  return `${head({ title: 'Motorola Model Guide Index', description: `Choose a Motorola phone by XT code: ${models.length} model hubs, each with 15 component repair guides, Motorola support sources and a live parts category.`, route: 'models', schema: indexTrail('Models', 'models').schema })}${header()}<main id="main" class="page-shell">${indexTrail('Models', 'models').html}<section class="page-hero"><p class="eyebrow">${models.length} device hubs</p><h1>Choose the exact XT model code.</h1><p>Names reused across years are not interchangeable records. Start with the complete model name and XT code, then choose the repair topic. <a class="inline-link" href="/xt-code/">Find the XT code on the phone</a>.</p></section><p class="source-note" style="margin: 0 0 28px">${newModelsNote()} Razr flip phones are not model records here; their inner and outer screens are compared on <a class="inline-link" href="/razr-screens/">Motorola Razr screens by XT code</a>.</p><section class="model-grid">${modelsByRecency.map((model) => `<article class="model-card"><span>${model.year} · ${esc(model.xtCode)}</span><h2>${esc(model.shortName)}</h2><p>${esc(model.context)}</p><a href="/models/${model.slug}/">View 15 guides <b aria-hidden="true">&nearr;</b></a></article>`).join('')}</section></main>${footer()}`;
+  // 2026-12-01: Clarity (last 30 days) showed /models/ as the second most visited page, but at 1280 px the hero filled the
+  // first screen and no visitor scrolled past 55%. The 24 tall cards are now one compact row per record, grouped by family,
+  // with a filter box above them. The model context stays on each hub, where it is read next to the facts and listings.
+  const familyGroups = modelFamilies.map((family) => [family, modelsByFamily(family)]).filter(([, list]) => list.length);
+  const row = (model) => `<li data-model-row data-search="${esc(`${model.name} ${model.shortName} ${model.xtCode} ${model.year} ${model.family}`.toLowerCase())}"><a href="/models/${model.slug}/"><b class="model-row-code">${esc(model.xtCode)}</b><span class="model-row-name">${esc(model.shortName)}<small>${model.year}${model.specs ? ' · Motorola facts' : ''}</small></span><span class="model-row-go">15 guides <b aria-hidden="true">&rsaquo;</b></span></a></li>`;
+  return `${head({ title: 'Motorola Model Guide Index', description: `Choose a Motorola phone by XT code: ${models.length} model hubs, each with 15 component repair guides, Motorola support sources and a live parts category.`, route: 'models', schema: indexTrail('Models', 'models').schema })}${header()}<main id="main" class="page-shell">${indexTrail('Models', 'models').html}<section class="page-hero page-hero-compact"><p class="eyebrow">${models.length} device hubs</p><h1>Choose the exact XT model code.</h1><p>Names reused across years are not interchangeable records. Match the XT code first, then open the hub for its 15 repair guides. <a class="inline-link" href="/xt-code/">Find the XT code on the phone</a>.</p></section><section class="model-finder" aria-label="Model records"><div class="model-finder-bar"><label for="model-search">Filter by name or XT code</label><input id="model-search" type="search" placeholder="Try XT2515 or Edge" autocomplete="off"><p id="model-count" aria-live="polite">${models.length} model records in ${familyGroups.length} families</p></div>${familyGroups.map(([family, list]) => `<section class="model-family" data-model-family aria-labelledby="family-${familySlug(family)}"><h2 id="family-${familySlug(family)}">${esc(family)} <span>${list.length}</span></h2><ul class="model-rows">${list.map(row).join('')}</ul></section>`).join('')}<p class="empty-state" id="model-empty" hidden>No model record matches. Check the code in Settings, or see <a class="inline-link" href="/xt-code/">where Motorola shows it</a>.</p></section><p class="source-note">"Motorola facts" marks the hubs that carry a dated table of what Motorola publishes for that model. Razr flip phones are not model records here; their inner and outer screens are compared on <a class="inline-link" href="/razr-screens/">Motorola Razr screens by XT code</a>.</p></main>${footer()}`;
 }
 
 function modelPage(model) {
@@ -800,6 +803,8 @@ const xtLinksAddedOn = '2026-11-09';
 const indexTrailsAddedOn = '2026-11-10';
 // 2026-11-26: /guides/ library grouped by model (one section per XT record, compact topic links) instead of 360 tall cards.
 const guideLibraryGroupedOn = '2026-11-26';
+// 2026-12-01: /models/ lists the records as compact rows grouped by family, with a filter box.
+const modelIndexCompactOn = '2026-12-01';
 const indexTrailRoutes = ['guides', 'models', 'topics', 'parts', 'sources', 'right-to-repair', 'privacy'];
 // 2026-11-13: Motorola-published facts and model-specific Motorola sources on the XT2515, XT2513 and XT2517 model hubs
 // and their 45 guides (models whose records carry specs). Other routes are unchanged.
@@ -824,7 +829,7 @@ const catalogRoutes = new Map(models.filter((model) => model.catalogListings).fl
 const codeFixOn = codeNoteModels.map((model) => model.codeNote.on).sort().pop() || '';
 const codeFixRoutes = new Set(codeFixOn ? ['xt-code', 'models', 'guides', 'parts', priceRoute, ...topics.map((topic) => `topics/${topic.slug}`), ...models.filter((model) => codeTouch(model)).flatMap((model) => [`models/${model.slug}`, ...allGuides.filter((guide) => guide.model.slug === model.slug).map((guide) => `guides/${guide.slug}`)])] : []);
 const lastmodFor = (route) => {
-  const base = [baseLastmod(route), vibrationRoutes.has(route) ? vibrationChecksOn : '', catalogRoutes.get(route) || '', codeFixRoutes.has(route) ? codeFixOn : ''].sort().pop();
+  const base = [baseLastmod(route), route === 'models' ? modelIndexCompactOn : '', vibrationRoutes.has(route) ? vibrationChecksOn : '', catalogRoutes.get(route) || '', codeFixRoutes.has(route) ? codeFixOn : ''].sort().pop();
   return /^guides\/./.test(route) && guideMetaLinksOn > base ? guideMetaLinksOn : base;
 };
 // 2026-11-20: new /razr-screens/ page; links to it added on /models/, /parts/, /xt-code/ and the display assembly hub.

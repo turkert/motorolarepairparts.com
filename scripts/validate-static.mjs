@@ -264,7 +264,9 @@ const codeNoteModels = models.filter((model) => model.codeNote);
 const codeTouch = (model) => codeNoteModels.filter((item) => item === model || (item.codeNote.alsoOn || []).includes(model.xtCode)).map((item) => item.codeNote.on).sort().pop() || '';
 const codeFixOn = codeNoteModels.map((model) => model.codeNote.on).sort().pop() || '';
 const codeFixRoutes = new Set(codeFixOn ? ['xt-code', 'models', 'guides', 'parts', 'motorola-parts-prices', ...topics.map((topic) => `topics/${topic.slug}`), ...models.filter((model) => codeTouch(model)).flatMap((model) => [`models/${model.slug}`, ...allGuides.filter((guide) => guide.model.slug === model.slug).map((guide) => `guides/${guide.slug}`)])] : []);
-const lm = (route, date) => (codeFixRoutes.has(route) && codeFixOn > date ? codeFixOn : date);
+// 2026-12-01: /models/ compact rows by family; its lastmod is at least that date.
+const modelIndexCompactOn = '2026-12-01';
+const lm = (route, date) => [date, codeFixRoutes.has(route) ? codeFixOn : '', route === 'models' ? modelIndexCompactOn : ''].sort().pop();
 check(sitemapUrls.length === H - 1, `Sitemap has ${sitemapUrls.length} URLs, expected ${H - 1}`);
 check(new Set(sitemapUrls).size === H - 1, 'Sitemap URLs are not unique');
 check(!sitemapUrls.some((url) => /\/(?:disclosure|editorial)\//.test(url)), 'Sitemap contains removed detail routes');
@@ -591,6 +593,27 @@ for (const file of htmlFiles) {
   check(!library.includes('class="library-card"'), 'guides: the old 360-card grid is back');
   check(Buffer.byteLength(library) < 130000, `guides: page is ${Buffer.byteLength(library)} bytes, budget 130000`);
   check(sitemap.includes(`<loc>${site.origin}/guides/</loc><lastmod>${lm('guides', '2026-11-26')}</lastmod>`), 'guides: lastmod is not the expected date');
+}
+
+// Model index (2026-12-01): one compact row per model record linking its hub exactly once, grouped by family in
+// families of the data, a filter box with count and empty state, no tall model cards, no stale 'Added' note, a weight
+// budget and the new lastmod.
+{
+  const index = await readFile(join(outputDir, 'models', 'index.html'), 'utf8');
+  const rows = captures(index, /<li data-model-row data-search="[^"]*"><a href="\/models\/([^/]+)\/">/g);
+  check(rows.length === M && new Set(rows).size === M && models.every((model) => rows.includes(model.slug)), `models: expected ${M} model rows, found ${rows.length}`);
+  const families = [...new Set(models.map((model) => model.family))];
+  check((index.match(/<section class="model-family" data-model-family /g) || []).length === families.length, `models: expected ${families.length} family groups`);
+  for (const model of models) {
+    const family = index.split(`id="family-${model.family.toLowerCase().replace(/[^a-z0-9]+/g, '-')}"`)[1]?.split('</section>')[0] || '';
+    const row = family.split(`href="/models/${model.slug}/"`)[1]?.split('</li>')[0] || '';
+    check(row.includes(`<b class="model-row-code">${escText(model.xtCode)}</b>`) && row.includes(escText(model.shortName)) && row.includes(String(model.year)) && row.includes('Motorola facts') === Boolean(model.specs), `models: ${model.slug} row is missing, in the wrong family or shows the wrong code, year or facts mark`);
+  }
+  check(index.includes('id="model-search"') && index.includes('id="model-count"') && index.includes('id="model-empty" hidden'), 'models: filter box, count or empty state missing');
+  check(!index.includes('class="model-card"') && !index.includes('Added November'), 'models: the old card grid or the dated Added note is back');
+  check(index.includes('href="/razr-screens/"') && index.includes('href="/xt-code/"'), 'models: Razr or XT code link missing');
+  check(Buffer.byteLength(index) < 20000, `models: page is ${Buffer.byteLength(index)} bytes, budget 20000`);
+  check(sitemap.includes(`<loc>${site.origin}/models/</loc><lastmod>${lm('models', modelIndexCompactOn)}</lastmod>`), 'models: lastmod is not the expected date');
 }
 
 const manifest = JSON.parse(await readFile(join(outputDir, 'build-manifest.json'), 'utf8'));
