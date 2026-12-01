@@ -135,3 +135,40 @@
   input.addEventListener('input', update);
   update();
 })();
+
+// Model index filter (2026-12-01): filters the family lists on /models/. The lists work without JavaScript.
+(() => {
+  const input = document.querySelector('#model-search');
+  const rows = [...document.querySelectorAll('[data-model-row]')];
+  const families = [...document.querySelectorAll('[data-model-family]')];
+  const count = document.querySelector('#model-count');
+  const empty = document.querySelector('#model-empty');
+  if (!(input instanceof HTMLInputElement) || !rows.length) return;
+  const initial = count ? count.textContent : '';
+  // Every word must match; "xt2517-1" and "XT 2515" are reduced to the six-character code.
+  const words = () => input.value.trim().toLowerCase().replace(/\bxt\s+(\d)/g, 'xt$1').split(/\s+/).filter(Boolean).map((word) => (/^xt\d{4}/.test(word) ? word.slice(0, 6) : word));
+  const update = () => {
+    const query = words();
+    let visible = 0;
+    for (const row of rows) {
+      const text = row.getAttribute('data-search') || '';
+      const matches = query.every((word) => text.includes(word));
+      if (row.hidden === matches) row.hidden = !matches;
+      if (matches) visible += 1;
+    }
+    for (const family of families) {
+      const hide = !family.querySelector('[data-model-row]:not([hidden])');
+      if (family.hidden !== hide) family.hidden = hide;
+    }
+    if (count) count.textContent = query.length ? `Showing ${visible} of ${rows.length} model records` : initial;
+    if (empty) empty.hidden = visible !== 0;
+    const url = new URL(window.location.href);
+    if (query.length) url.searchParams.set('q', input.value.trim());
+    else url.searchParams.delete('q');
+    window.history.replaceState({}, '', url);
+  };
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('q')) input.value = params.get('q');
+  input.addEventListener('input', update);
+  update();
+})();
