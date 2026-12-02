@@ -266,7 +266,9 @@ const codeFixOn = codeNoteModels.map((model) => model.codeNote.on).sort().pop() 
 const codeFixRoutes = new Set(codeFixOn ? ['xt-code', 'models', 'guides', 'parts', 'motorola-parts-prices', ...topics.map((topic) => `topics/${topic.slug}`), ...models.filter((model) => codeTouch(model)).flatMap((model) => [`models/${model.slug}`, ...allGuides.filter((guide) => guide.model.slug === model.slug).map((guide) => `guides/${guide.slug}`)])] : []);
 // 2026-12-01: /models/ compact rows by family; its lastmod is at least that date.
 const modelIndexCompactOn = '2026-12-01';
-const lm = (route, date) => [date, codeFixRoutes.has(route) ? codeFixOn : '', route === 'models' ? modelIndexCompactOn : ''].sort().pop();
+// 2026-12-02: the 'Motorola facts' mark makes the newest facts date part of the /models/ lastmod.
+const modelIndexOn = [modelIndexCompactOn, ...models.map((model) => (model.specs ? model.specsOn || model.checkedOn : ''))].sort().pop();
+const lm = (route, date) => [date, codeFixRoutes.has(route) ? codeFixOn : '', route === 'models' ? modelIndexOn : ''].sort().pop();
 check(sitemapUrls.length === H - 1, `Sitemap has ${sitemapUrls.length} URLs, expected ${H - 1}`);
 check(new Set(sitemapUrls).size === H - 1, 'Sitemap URLs are not unique');
 check(!sitemapUrls.some((url) => /\/(?:disclosure|editorial)\//.test(url)), 'Sitemap contains removed detail routes');
@@ -338,12 +340,29 @@ const extraWithSpecs = specModels.filter((model) => extraSpecCodes.includes(mode
 check(extraWithSpecs.length === 0 || extraWithSpecs.length === extraSpecCodes.length, `Expected the Moto G24 and Moto E13 records with Motorola-published facts as a set, found ${extraWithSpecs.length}`);
 check(extraWithSpecs.every((model) => /\(French text\)$/.test(model.specsLabel || '') && model.hardwareUrl && model.specs.length === 13), 'Moto G24 or Moto E13 facts lack the French text label, the hardware page or a row');
 check(extraWithSpecs.every((model) => model.xtCode !== 'XT2345' || /^None listed/.test(model.specs.find((row) => row.key === 'fingerprint')?.value || '')), 'Moto E13 fingerprint row must say that no reader is listed');
+// 2026-12-02: the Moto G86 / G86 Power 5G (XT2527), Moto G75 5G (XT2437) and Moto G35 5G (XT2433) carry facts as a set,
+// from English Motorola US specifications and hardware pages. XT2527 covers two phones: its second specifications page
+// (specsExtra) must appear on its hub and every guide, and its charging row must cite both pages.
+const g86SetCodes = ['XT2527', 'XT2437', 'XT2433'];
+const g86SetWithSpecs = specModels.filter((model) => g86SetCodes.includes(model.xtCode));
+check(g86SetWithSpecs.length === 0 || g86SetWithSpecs.length === g86SetCodes.length, `Expected the Moto G86, G75 and G35 records with Motorola-published facts as a set, found ${g86SetWithSpecs.length}`);
+check(g86SetWithSpecs.every((model) => model.hardwareUrl && !/French/.test(model.specsLabel || '') && model.specs.length >= 12), 'Moto G86, G75 or G35 facts lack the hardware page or a row');
+for (const model of specModels.filter((item) => item.specsExtra)) {
+  check(model.specsExtra.every((source) => new URL(source.url).hostname === 'en-us.support.motorola.com' && /^Motorola specifications, /.test(source.label)), `${model.slug}: specsExtra needs labelled Motorola US specifications pages`);
+  const pages = [join(outputDir, 'models', model.slug, 'index.html'), ...allGuides.filter((guide) => guide.model.slug === model.slug).map((guide) => join(outputDir, 'guides', guide.slug, 'index.html'))];
+  for (const page of pages) {
+    const html = await readFile(page, 'utf8');
+    check(model.specsExtra.every((source) => html.includes(`href="${source.url}"`)), `${page}: missing the second Motorola specifications page`);
+  }
+  const record = chargingSpecs.find((row) => row.xtCode === model.xtCode);
+  check(!record || model.specsExtra.every((source) => record.sources.some((item) => item.url === source.url)), `chargingSpecs: ${model.xtCode} row must cite every specifications page`);
+}
 for (const guide of allGuides) {
   const html = await readFile(join(outputDir, 'guides', guide.slug, 'index.html'), 'utf8');
   const due = guide.topic.slug === 'fingerprint-sensor' && /^None listed/.test(guide.model.specs?.find((row) => row.key === 'fingerprint')?.value || '');
   check(html.includes('data-no-reader') === due, `${guide.slug}: no-reader note ${due ? 'missing' : 'not expected'}`);
 }
-check(specModels.length === motoGSpecCodes.length + edgeWithSpecs.length + extraWithSpecs.length, `Unexpected model records with Motorola-published facts: ${specModels.length}`);
+check(specModels.length === motoGSpecCodes.length + edgeWithSpecs.length + extraWithSpecs.length + g86SetWithSpecs.length, `Unexpected model records with Motorola-published facts: ${specModels.length}`);
 const specsDateOf = (model) => model.specsOn || model.checkedOn;
 const specsUrlOf = (model) => model.specsUrl || model.supportUrl;
 const latest = (...dates) => dates.filter(Boolean).sort().pop();
