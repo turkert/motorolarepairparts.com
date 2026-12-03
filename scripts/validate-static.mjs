@@ -370,6 +370,28 @@ const latest = (...dates) => dates.filter(Boolean).sort().pop();
 const specLeadFixed = (model, topicSlug) => Boolean(model.specs) && (specTopicKeys[topicSlug] || []).filter((key) => key !== 'haptics').length > 0 && !(specTopicKeys[topicSlug] || []).some((key) => model.specs.some((row) => row.key === key));
 const guideDate = (model, topicSlug) => latest(codeTouch(model), specLeadFixed(model, topicSlug) ? '2026-11-21' : '', topicSlug === 'charging-port' ? chargingSpecsOn : '', topicSlug === 'vibration-motor' ? vibrationChecksOn : '', model.partPhotos?.some((photo) => photo.topic === topicSlug) ? model.photosCheckedOn : '', specsDateOf(model), model.catalogListings ? model.checkedOn : '');
 const escText = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+// 2026-12-03: every model hub opens with a compact list of its 15 guides under the hero (each with the dated catalog
+// listing count for that part, or 'none listed'), shows no tall guide cards, and ends with the other records of the same
+// family; every hub carries the hubNavOn lastmod. Negative test: a wrong count or a missing sibling fails.
+const hubNavOn = '2026-12-03';
+for (const model of models) {
+  const hub = await readFile(join(outputDir, 'models', model.slug, 'index.html'), 'utf8');
+  const nav = captures(hub, /<section class="content-section hub-guides" id="repair-guides"[^>]*>([\s\S]*?)<\/section>/g)[0] || '';
+  const guides = allGuides.filter((guide) => guide.model.slug === model.slug);
+  check((nav.match(/<li data-hub-guide>/g) || []).length === topics.length, `${model.slug}: hub guide list needs ${topics.length} items`);
+  for (const guide of guides) {
+    const count = (model.catalogListings || []).filter((item) => item.topic === guide.topic.slug).length;
+    const label = model.catalogListings ? `<small class="guide-link-count${count ? '' : ' is-none'}">${count ? `${count} listed` : 'none listed'}</small>` : '';
+    check(nav.includes(`<a href="/guides/${guide.slug}/"><span class="guide-link-name">${escText(guide.topic.name)}</span>${label}</a>`), `${guide.slug}: hub guide list item or count wrong`);
+  }
+  check(!model.catalogListings || nav.includes(`listed for each part on ${model.checkedOn}`), `${model.slug}: hub guide list lacks its catalog date`);
+  check(hub.indexOf('id="repair-guides"') > hub.indexOf('class="page-hero"') && hub.indexOf('id="repair-guides"') < Math.min(...['id="model-numbers"', 'spec-section', 'id="catalog-listings"'].map((mark) => (hub.includes(mark) ? hub.indexOf(mark) : Infinity))), `${model.slug}: hub guide list is not directly under the hero`);
+  check(!hub.includes('class="library-card"') && !hub.includes('class="library-grid"'), `${model.slug}: hub still shows tall guide cards`);
+  const siblings = models.filter((other) => other.family === model.family && other.slug !== model.slug);
+  const family = captures(hub, /<section class="content-section hub-family" id="family-records"[^>]*>([\s\S]*?)<\/section>/g)[0] || '';
+  check((family.match(/<li data-hub-sibling>/g) || []).length === siblings.length && siblings.every((other) => family.includes(`href="/models/${other.slug}/"`)) && !family.includes(`href="/models/${model.slug}/"`) && family.includes('href="/models/"'), `${model.slug}: family section must link its ${siblings.length} sibling records and /models/`);
+  check(sitemap.includes(`<loc>${site.origin}/models/${model.slug}/</loc><lastmod>${latest(hubNavOn, model.checkedOn, specsDateOf(model), codeTouch(model))}</lastmod>`), `${model.slug}: hub lastmod is not ${hubNavOn}`);
+}
 for (const model of specModels) {
   check(specsUrlOf(model) !== sources.motorolaSupport && new URL(specsUrlOf(model)).hostname === 'en-us.support.motorola.com' && /specifications/i.test(model.specsLabel || model.supportLabel || '') && (!model.hardwareUrl || (new URL(model.hardwareUrl).hostname === 'en-us.support.motorola.com' && model.hardwareLabel)), `${model.slug}: specs need a Motorola US specifications page and, if given, a labelled hardware page`);
   check(/^\d{4}-\d{2}-\d{2}$/.test(specsDateOf(model) || ''), `${model.slug}: specs need a check date`);
@@ -377,7 +399,7 @@ for (const model of specModels) {
   const hub = await readFile(join(outputDir, 'models', model.slug, 'index.html'), 'utf8');
   check(model.specs.every((row) => hub.includes(`<th scope="row">${escText(row.label)}</th><td>${escText(row.value)}</td>`)), `${model.slug}: hub is missing a Motorola-published fact`);
   check(hub.includes(`href="${specsUrlOf(model)}">specifications</a>`) && (!model.hardwareUrl || hub.includes(model.hardwareUrl)) && hub.includes(`opened ${specsDateOf(model)}`) && !hub.includes('spec-flag'), `${model.slug}: hub spec table lacks its dated sources or marks rows`);
-  const hubDate = latest(codeTouch(model), model.partPhotos?.length ? model.photosCheckedOn : '', specsDateOf(model), model.catalogListings ? model.checkedOn : '');
+  const hubDate = latest(codeTouch(model), model.partPhotos?.length ? model.photosCheckedOn : '', specsDateOf(model), model.catalogListings ? model.checkedOn : '', hubNavOn);
   check(sitemap.includes(`<loc>${site.origin}/models/${model.slug}/</loc><lastmod>${hubDate}</lastmod>`), `${model.slug}: hub lastmod is not ${hubDate}`);
   for (const guide of allGuides.filter((item) => item.model.slug === model.slug)) {
     const html = await readFile(join(outputDir, 'guides', guide.slug, 'index.html'), 'utf8');
