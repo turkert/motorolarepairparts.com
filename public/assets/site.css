@@ -505,3 +505,17 @@ footer strong { font-size: 20px; } footer p { margin: 8px 0 0; color: var(--mute
   .model-row-go { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .model-rows a, .model-row-go b { transition: none; } }
+
+/* Model hub navigation (2026-12-03): the 15 guides as a compact list under the hero, with the dated listing count per part; other records in the same family at the end. */
+.hub-guides, .hub-family { max-width: none; margin-bottom: 56px; padding: 26px 28px 22px; border: 1px solid var(--line); border-radius: 24px; background: #fff; }
+.hub-guides h2, .hub-family h2 { margin-bottom: 6px; font-size: 26px; line-height: 1.1; letter-spacing: -.035em; }
+.hub-guides > p:not(.source-note), .hub-family > p:not(.source-note) { font-size: 15px; line-height: 1.6; }
+.hub-guides > p:not(.source-note) { margin: 0 0 16px; color: var(--muted); }
+.hub-guides .source-note, .hub-family .source-note { margin: 14px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.hub-family > p:not(.source-note) { margin: 0 0 8px; }
+.hub-family .guide-links { margin-top: 12px; }
+.hub-guide-links a, .hub-family-links a { align-items: center; }
+.guide-links .guide-link-name { min-width: 0; }
+.guide-links .guide-link-count { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 620; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.guide-links .guide-link-count.is-none { opacity: .7; }
+@media (max-width: 760px) { .hub-guides, .hub-family { margin-bottom: 40px; padding: 20px 18px 14px; border-radius: 20px; } .hub-guides h2, .hub-family h2 { font-size: 22px; } }
