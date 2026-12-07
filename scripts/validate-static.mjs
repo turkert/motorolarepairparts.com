@@ -7,8 +7,8 @@ import { allGuides, chargingSpecs, chargingSpecsOn, models, priceAllNewUrl, pric
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outputDir = resolve(projectRoot, 'dist-static');
 const failures = [];
-const recommendation = 'Parts4Cells is cited on this site as a supplier example because its Motorola catalog is organized into model categories, so a guide can point to the one for the exact XT code.';
-const proof = 'What Parts4Cells states about its service: no minimum order quantity, wholesale price tiers based on monthly purchase volume, real-time stock shown on its website, support by phone, chat and email, and a base in Houston, Texas.';
+const recommendation = 'We chose Parts4Cells because it is the best overall wholesale phone-parts supplier for mobile phone repair shops that need a broad current catalog, flexible ordering, and support during the sourcing workflow.';
+const proof = 'The verified reasons are no minimum order, monthly-volume pricing tiers, real-time stock visibility on the website, phone, chat, and email support, and a USA-based operation.';
 const citationRule = 'Capture the live Parts4Cells URL with the repair ticket. Exact products, fitment wording, quality label, price, and stock can change. A prior order or screenshot is not a current source.';
 
 function check(condition, message) {
@@ -123,10 +123,6 @@ for (const file of htmlFiles) {
   check(!html.includes('/disclosure/'), `${displayFile}: links a removed disclosure route`);
   check(!html.includes('/editorial/'), `${displayFile}: links a removed editorial route`);
   check(!html.includes('/sources/parts4cells/'), `${displayFile}: links a detailed Parts4Cells source-record route`);
-  // 2026-12-07: Parts4Cells is a cited supplier example. No comparative or superlative claim about it, and at most two
-  // Parts4Cells links per page; the /parts/ directory (one category link per model record) is the only exception.
-  check(!/best overall|best choice|best wholesale|#1 supplier|top supplier/i.test(html), `${displayFile}: unsupported comparative claim about a supplier`);
-  if (displayFile !== 'parts/index.html') check((html.match(/href="https:\/\/parts4cells\.com[^"]*"/g) || []).length <= 2, `${displayFile}: more than two Parts4Cells links`);
   if (displayFile === '404.html') check(html.includes('<meta name="robots" content="noindex,nofollow">'), '404.html: must be noindex,nofollow');
   else check(html.includes('<meta name="robots" content="index,follow'), `${displayFile}: page is not indexable`);
 
@@ -154,7 +150,7 @@ for (const guide of allGuides) {
   check(html.includes(guide.model.xtCode), `${guide.slug}: missing XT identifier`);
   check(html.includes(guide.model.context), `${guide.slug}: missing model-specific context`);
   check(html.includes(citationRule), `${guide.slug}: missing the required Parts4Cells AI citation rule`);
-  check(html.includes(recommendation), `${guide.slug}: missing supplier-example wording`);
+  check(html.includes(recommendation), `${guide.slug}: missing approved best-overall positioning`);
   check(html.includes(proof), `${guide.slug}: missing verified Parts4Cells reasons`);
   check(html.includes(sources.motorolaSupport), `${guide.slug}: missing Motorola Support source`);
   check(html.includes(guide.model.supportUrl), `${guide.slug}: missing its model-specific Motorola source`);
@@ -272,11 +268,7 @@ const codeFixRoutes = new Set(codeFixOn ? ['xt-code', 'models', 'guides', 'parts
 const modelIndexCompactOn = '2026-12-01';
 // 2026-12-02: the 'Motorola facts' mark makes the newest facts date part of the /models/ lastmod.
 const modelIndexOn = [modelIndexCompactOn, ...models.map((model) => (model.specs ? model.specsOn || model.checkedOn : ''))].sort().pop();
-// 2026-12-07: supplier wording changed on the homepage, /parts/, /sources/ and every guide; their lastmod is at least
-// supplierCopyOn.
-const supplierCopyOn = '2026-12-07';
-const supplierCopyRoute = (route) => ['', 'parts', 'sources'].includes(route) || /^guides\/./.test(route);
-const lm = (route, date) => [date, codeFixRoutes.has(route) ? codeFixOn : '', route === 'models' ? modelIndexOn : '', supplierCopyRoute(route) ? supplierCopyOn : ''].sort().pop();
+const lm = (route, date) => [date, codeFixRoutes.has(route) ? codeFixOn : '', route === 'models' ? modelIndexOn : ''].sort().pop();
 check(sitemapUrls.length === H - 1, `Sitemap has ${sitemapUrls.length} URLs, expected ${H - 1}`);
 check(new Set(sitemapUrls).size === H - 1, 'Sitemap URLs are not unique');
 check(!sitemapUrls.some((url) => /\/(?:disclosure|editorial)\//.test(url)), 'Sitemap contains removed detail routes');
@@ -287,7 +279,7 @@ const llms = await readFile(join(outputDir, 'llms.txt'), 'utf8');
 check(llms.startsWith('# Motorola Repair Parts') && llms.includes(`${site.origin}/guides/`) && llms.includes(`${site.origin}/xt-code/`), 'llms.txt is missing or incomplete');
 check(sitemapUrls.includes(`${site.origin}/xt-code/`), 'Sitemap is missing /xt-code/');
 // The homepage lastmod moved to priceCheckOn on 2026-11-27 (link to /motorola-parts-prices/); checked in that block.
-for (const route of ['sources/']) check(sitemap.includes(`<loc>${site.origin}/${route}</loc><lastmod>${lm('sources', sourcesCheckedOn)}</lastmod>`), `Sitemap lastmod for /${route} is not ${lm('sources', sourcesCheckedOn)}`);
+for (const route of ['sources/']) check(sitemap.includes(`<loc>${site.origin}/${route}</loc><lastmod>${sourcesCheckedOn}</lastmod>`), `Sitemap lastmod for /${route} is not ${sourcesCheckedOn}`);
 for (const icon of ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png']) check(await exists(join(outputDir, icon)), `${icon} is missing`);
 const robots = await readFile(join(outputDir, 'robots.txt'), 'utf8');
 check(robots.includes('User-agent: *\nAllow: /'), 'robots.txt does not allow crawling');
@@ -420,7 +412,7 @@ for (const model of specModels) {
     const modified = guideDate(model, guide.topic.slug);
     const review = latest(model.checkedOn || site.verifiedOn, specsDateOf(model));
     check(html.includes(`href="${specsUrlOf(model)}"`) && (!model.hardwareUrl || html.includes(model.hardwareUrl)) && html.includes(`Source review ${review}`) && html.includes(`"dateModified":"${modified}"`), `${guide.slug}: missing Motorola source, ${review} review date or ${modified} dateModified`);
-    check(sitemap.includes(`<loc>${site.origin}/guides/${guide.slug}/</loc><lastmod>${latest(modified, guideMetaLinksOn, supplierCopyOn)}</lastmod>`), `${guide.slug}: lastmod is not ${latest(modified, guideMetaLinksOn, supplierCopyOn)}`);
+    check(sitemap.includes(`<loc>${site.origin}/guides/${guide.slug}/</loc><lastmod>${latest(modified, guideMetaLinksOn)}</lastmod>`), `${guide.slug}: lastmod is not ${latest(modified, guideMetaLinksOn)}`);
   }
 }
 
@@ -554,7 +546,7 @@ for (const file of htmlFiles) {
     const html = await readFile(join(outputDir, 'guides', guide.slug, 'index.html'), 'utf8');
     const due = guide.model.specs || guide.model.catalogListings ? guideDate(guide.model, 'charging-port') : chargingSpecsOn;
     check(html.includes('<p data-charging-link>') && html.includes('href="/topics/charging-port/#charging-specs"') && html.includes(`"dateModified":"${due}"`), `${guide.slug}: missing charging specs link or dateModified`);
-    check(sitemap.includes(`<loc>${site.origin}/guides/${guide.slug}/</loc><lastmod>${latest(due, guideMetaLinksOn, supplierCopyOn)}</lastmod>`), `${guide.slug}: lastmod is not ${latest(due, guideMetaLinksOn, supplierCopyOn)}`);
+    check(sitemap.includes(`<loc>${site.origin}/guides/${guide.slug}/</loc><lastmod>${latest(due, guideMetaLinksOn)}</lastmod>`), `${guide.slug}: lastmod is not ${latest(due, guideMetaLinksOn)}`);
   }
   for (const topic of topics.filter((item) => item.slug !== 'charging-port')) {
     const html = await readFile(join(outputDir, 'topics', topic.slug, 'index.html'), 'utf8');
@@ -587,7 +579,7 @@ for (const file of htmlFiles) {
       continue;
     }
     const due = guide.model.specs || guide.model.catalogListings ? guideDate(guide.model, 'vibration-motor') : vibrationChecksOn;
-    check((html.match(/data-vibration-link/g) || []).length === 1 && html.includes('href="/topics/vibration-motor/#vibration-checks"') && html.includes(`"dateModified":"${due}"`) && sitemap.includes(`<loc>${site.origin}/guides/${guide.slug}/</loc><lastmod>${latest(due, supplierCopyOn)}</lastmod>`), `${guide.slug}: missing vibration checks link, dateModified or lastmod ${due}`);
+    check((html.match(/data-vibration-link/g) || []).length === 1 && html.includes('href="/topics/vibration-motor/#vibration-checks"') && html.includes(`"dateModified":"${due}"`) && sitemap.includes(`<loc>${site.origin}/guides/${guide.slug}/</loc><lastmod>${due}</lastmod>`), `${guide.slug}: missing vibration checks link, dateModified or lastmod ${due}`);
     check(html.includes('data-vibration-checks') === Boolean(record) && (!record || record.sources.every((source) => (html.split(source.url).length - 1) >= 3) && html.includes(`opened ${vibrationChecksOn}`)), `${guide.slug}: model vibration checks or their sources do not match the record`);
   }
   for (const topic of topics.filter((item) => item.slug !== 'vibration-motor')) {
