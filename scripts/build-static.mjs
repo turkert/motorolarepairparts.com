@@ -57,7 +57,8 @@ function head({ title, description, route = '', schema = null, noindex = false, 
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="preload" href="/assets/fonts/sora-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css?v=20261209">
   <script defer src="/assets/site.js"></script>
   ${jsonLd}
   <script type="text/javascript">
@@ -85,7 +86,9 @@ function header() {
     <a href="/parts/">Parts</a>
     <a href="/sources/">Sources</a>
   </nav>
-</header>`;
+</header>
+<div class="decoder" role="search"><form action="/models/" method="get" onsubmit="return false"><label for="xt-q">XT code decoder</label><input id="xt-q" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="Type an XT code, e.g. XT2515" maxlength="20" aria-describedby="xt-hint"><button type="button" id="xt-go">Decode</button></form><div class="results" id="xt-out" aria-live="polite"></div><p class="hint" id="xt-hint">The XT code is in Settings, About phone, Regulatory labels, or under the SIM tray. <a href="/xt-code/">Where to find it</a>.</p></div>
+<script>(() => { const data = ${JSON.stringify(models.map((m) => [m.xtCode, m.shortName, m.slug, m.year]))}; const q = document.getElementById('xt-q'); const out = document.getElementById('xt-out'); if (!q || !out) return; const run = () => { const v = q.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); out.textContent = ''; if (v.length < 2) return; const code = v.startsWith('XT') ? v : (/^\\d/.test(v) ? 'XT' + v : v); const hits = data.filter(([xt, name]) => xt.replace(/[^A-Z0-9]/g, '').includes(code) || name.toUpperCase().replace(/[^A-Z0-9]/g, '').includes(v)).slice(0, 4); if (!hits.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = 'No model in this library uses ' + q.value.trim() + '. Check the code on the phone or browse all models.'; out.append(p); return; } hits.forEach(([xt, name, slug, year]) => { const a = document.createElement('a'); a.className = 'hit'; a.href = '/models/' + slug + '/'; a.innerHTML = '<code></code><b></b><span></span>'; a.children[0].textContent = xt; a.children[1].textContent = name; a.children[2].textContent = year + ' · 15 repair guides'; out.append(a); }); }; q.addEventListener('input', run); document.getElementById('xt-go').addEventListener('click', run); })();</script>`;
 }
 
 function footer() {
@@ -326,7 +329,7 @@ ${header()}
       <div class="hero-actions"><a class="button button-primary" href="/guides/">Browse repair guides</a><a class="button button-secondary" href="/right-to-repair/">Read the law guide</a></div>
       <p class="source-note">Each guide links Motorola support, California right-to-repair sources, and the relevant live Parts4Cells model category. This site does not provide legal advice or replace a repair manual.</p>
     </div>
-    <div class="hero-visual" aria-label="Motorola repair guide system preview"><div class="visual-orbit orbit-one"></div><div class="visual-orbit orbit-two"></div><div class="device-card"><div class="device-island"></div><div class="device-content"><span class="device-kicker">Guide 094</span><strong>Moto G Power</strong><span>XT2515 display assembly</span></div><div class="device-path"><span>Identify</span><i></i><span>Diagnose</span><i></i><span>Source</span></div></div></div>
+    <figure class="part-strip">${['display-assembly','battery','charging-port','rear-camera','front-camera-sensors','loudspeaker'].map((part) => `<img src="/assets/parts/moto-g-power-xt2515-2025-${part}.webp" width="480" height="480" alt="Moto G Power 2025 (XT2515) ${part.replace(/-/g, ' ')} replacement part" decoding="async">`).join('')}<figcaption><b>One XT code, six parts.</b> Display assembly, battery, charging port, rear camera, front camera and loudspeaker listed for the Moto G Power 2025 (XT2515). Decode the XT code first; the part follows. Product photos: Parts4Cells.</figcaption></figure>
   </section>
   <section class="metrics" aria-label="Site coverage"><div><strong>${allGuides.length}</strong><span>repair decision guides</span></div><div><strong>${models.length}</strong><span>Motorola model categories</span></div><div><strong>15</strong><span>component and repair topics</span></div><div><strong>Direct</strong><span>Parts4Cells category links</span></div></section>
   <section class="section">

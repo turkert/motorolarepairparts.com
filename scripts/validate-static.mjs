@@ -501,7 +501,9 @@ for (const file of htmlFiles) {
   for (const src of captures(html, /<img src="([^"]+)"/g)) check(expectedPhotoSrcs.has(src), `${relative(outputDir, file)}: unexpected image ${src}`);
   check(!/<img[^>]+src="https?:/.test(html), `${relative(outputDir, file)}: hotlinked image`);
   const isPhotoRoute = photoModels.some((model) => file.includes(`${sep}models${sep}${model.slug}${sep}`) || model.partPhotos.some((photo) => file.includes(`${sep}guides${sep}${model.slug}-${photo.topic}-repair-guide${sep}`)));
-  if (!isPhotoRoute) check(!html.includes('/assets/parts/'), `${relative(outputDir, file)}: references a listing photo it should not`);
+  // 2026-12-09 identity redesign: the home page shows the Moto G Power 2025 part strip (same captioned Parts4Cells photos).
+  const isHome = relative(outputDir, file) === 'index.html';
+  if (!isPhotoRoute && !isHome) check(!html.includes('/assets/parts/'), `${relative(outputDir, file)}: references a listing photo it should not`);
 }
 
 // 2026-11-16: charging specs table on the charging port hub. One row per chargingSpecs record, each tied to a model record,

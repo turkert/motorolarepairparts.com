@@ -519,3 +519,44 @@ footer strong { font-size: 20px; } footer p { margin: 8px 0 0; color: var(--mute
 .guide-links .guide-link-count { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 620; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .guide-links .guide-link-count.is-none { opacity: .7; }
 @media (max-width: 760px) { .hub-guides, .hub-family { margin-bottom: 40px; padding: 20px 18px 14px; border-radius: 20px; } .hub-guides h2, .hub-family h2 { font-size: 22px; } }
+
+/* ===== motorolarepairparts.com identity layer (DESIGN.md 2026-12-09): code decoder, Sora + Source Sans 3, deep teal, amber, off-white, 6px corners ===== */
+@font-face{font-family:Sora;src:url(/assets/fonts/sora-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Sora;src:url(/assets/fonts/sora-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Source Sans 3";src:url(/assets/fonts/sourcesans-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Source Sans 3";src:url(/assets/fonts/sourcesans-600.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{--ink:#14292a;--muted:#4f6364;--paper:#f7f5f0;--line:rgba(15,61,62,.16);--blue:#0f3d3e;--violet:#0f3d3e;--coral:#f2a541;--mint:#f2e3c4;--amber:#f2a541;--teal:#0f3d3e}
+body{font-family:"Source Sans 3",system-ui,sans-serif;font-size:18.5px;line-height:1.6;background:var(--paper)}
+h1,h2,h3,.brand,.eyebrow,.button,nav a{font-family:Sora,system-ui,sans-serif}
+h1,h2,h3{letter-spacing:-.015em}
+.site-note{background:var(--teal);color:#f7f5f0}
+.site-header{background:rgba(247,245,240,.94)}
+.brand-mark{border-radius:6px;background:var(--teal);color:var(--amber)}
+.button,.guide-card,.library-card,.model-card,.law-card,.parts-section,.source-pill,input,select{border-radius:6px!important}
+.button-primary{background:var(--teal);color:#fff}
+.eyebrow{color:#a8661a}
+a.inline-link,.inline-link{color:var(--teal);text-decoration:underline;text-decoration-color:var(--amber);text-underline-offset:3px}
+/* XT decoder bar on every page */
+.decoder{background:var(--teal);color:#f7f5f0;padding:18px clamp(24px,5vw,72px)}
+.decoder form{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;max-width:1100px;margin:0 auto}
+.decoder label{font-family:Sora,sans-serif;font-weight:700;font-size:15px;white-space:nowrap}
+.decoder input{font:600 20px "Source Sans 3",sans-serif;padding:12px 14px;border:2px solid var(--amber);background:#fff;color:var(--ink);text-transform:uppercase;letter-spacing:.04em;width:100%}
+.decoder button{font:700 15px Sora,sans-serif;background:var(--amber);color:var(--teal);border:0;padding:14px 18px;border-radius:6px;cursor:pointer}
+.decoder .results{max-width:1100px;margin:10px auto 0;display:grid;gap:8px}
+.decoder .hit{display:grid;grid-template-columns:110px 1fr auto;gap:12px;align-items:center;background:#fff;color:var(--ink);border-left:6px solid var(--amber);border-radius:6px;padding:10px 14px;text-decoration:none}
+.decoder .hit code{font:700 16px ui-monospace,Consolas,monospace;color:var(--teal)}
+.decoder .hit b{font-family:Sora,sans-serif}
+.decoder .hit span{color:var(--muted);font-size:15px}
+.decoder .hint{max-width:1100px;margin:8px auto 0;font-size:15px;color:#cfe0de}
+.decoder .hint a{color:var(--amber)}
+/* home parts strip replaces the decorative mock-up */
+.hero{min-height:auto}
+.part-strip{margin:40px clamp(24px,5vw,72px) 40px 0;align-self:center;background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.part-strip img{width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#f7f5f0;border-radius:4px}
+.part-strip figcaption{grid-column:1/-1;font-size:14px;color:var(--muted);line-height:1.45}
+.part-strip figcaption b{color:var(--teal)}
+.hero h1{font-size:clamp(38px,4.6vw,60px);line-height:1.04}
+@media (max-width:1000px){.part-strip{margin:0 24px 32px}}
+@media (max-width:700px){.decoder form{grid-template-columns:1fr}.decoder .hit{grid-template-columns:1fr}}
+.part-strip img{background:#fff;aspect-ratio:4/3;border:1px solid var(--line)}
+.decoder input::placeholder{text-transform:none;letter-spacing:0;font-weight:400;color:#7a8586}
