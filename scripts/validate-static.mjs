@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { access, readFile, readdir } from 'node:fs/promises';
 import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { allGuides, chargingSpecs, chargingSpecsOn, models, priceAllNewUrl, priceCheckOn, priceListings, razrListings, razrModels, razrScreensOn, razrSeriesUrl, site, sourceRecords, sources, sourcesCheckedOn, topics, vibrationChecksOn, vibrationModelChecks, vibrationSources } from '../content/site-data.mjs';
+import { allGuides, chargingSpecs, chargingSpecsOn, lensChecksOn, lensModelChecks, models, priceAllNewUrl, priceCheckOn, priceListings, razrListings, razrModels, razrScreensOn, razrSeriesUrl, site, sourceRecords, sources, sourcesCheckedOn, topics, vibrationChecksOn, vibrationModelChecks, vibrationSources } from '../content/site-data.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outputDir = resolve(projectRoot, 'dist-static');
@@ -368,7 +368,7 @@ const specsUrlOf = (model) => model.specsUrl || model.supportUrl;
 const latest = (...dates) => dates.filter(Boolean).sort().pop();
 // 2026-11-21: a guide whose topic keys match none of the model's rows shows no 'Rows marked' lead and carries the correction date.
 const specLeadFixed = (model, topicSlug) => Boolean(model.specs) && (specTopicKeys[topicSlug] || []).filter((key) => key !== 'haptics').length > 0 && !(specTopicKeys[topicSlug] || []).some((key) => model.specs.some((row) => row.key === key));
-const guideDate = (model, topicSlug) => latest(codeTouch(model), specLeadFixed(model, topicSlug) ? '2026-11-21' : '', topicSlug === 'charging-port' ? chargingSpecsOn : '', topicSlug === 'vibration-motor' ? vibrationChecksOn : '', model.partPhotos?.some((photo) => photo.topic === topicSlug) ? model.photosCheckedOn : '', specsDateOf(model), model.catalogListings ? model.checkedOn : '');
+const guideDate = (model, topicSlug) => latest(codeTouch(model), specLeadFixed(model, topicSlug) ? '2026-11-21' : '', topicSlug === 'charging-port' ? chargingSpecsOn : '', topicSlug === 'vibration-motor' ? vibrationChecksOn : '', ['camera-lens-cover', 'rear-camera'].includes(topicSlug) ? lensChecksOn : '', model.partPhotos?.some((photo) => photo.topic === topicSlug) ? model.photosCheckedOn : '', specsDateOf(model), model.catalogListings ? model.checkedOn : '');
 const escText = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 // 2026-12-03: every model hub opens with a compact list of its 15 guides under the hero (each with the dated catalog
 // listing count for that part, or 'none listed'), shows no tall guide cards, and ends with the other records of the same
@@ -589,6 +589,50 @@ for (const file of htmlFiles) {
     check(!html.includes('data-vibration-row') && !html.includes('id="vibration-checks"'), `${topic.slug}: shows the vibration checks`);
   }
   check(llms.includes('#vibration-checks'), 'llms.txt: no vibration checks line');
+}
+
+// 2026-12-10: Motorola's camera checks on the camera lens cover hub (#lens-checks). Each model check is tied to a model
+// record and cites its help.motorola.com Camera issues page opened on lensChecksOn; the hub shows the four steps, one help
+// row per record, the bench-reading label and one rear camera row per record with Motorola 'rear' facts (linked to its lens
+// cover guide and dated specifications page); lens cover guides for those records show the model's checks; every other lens
+// cover guide and every rear camera guide links to the hub section once; no other page carries them; dates and llms.txt.
+{
+  const hub = await readFile(join(outputDir, 'topics', 'camera-lens-cover', 'index.html'), 'utf8');
+  const helpRows = hub.split('<tr data-lens-help-row>').slice(1);
+  const rearRows = hub.split('<tr data-lens-row>').slice(1);
+  const rearModels = models.filter((model) => model.specs?.some((row) => row.key === 'rear'));
+  check(/^\d{4}-\d{2}-\d{2}$/.test(lensChecksOn) && lensModelChecks.length >= 1 && new Set(lensModelChecks.map((row) => row.xtCode)).size === lensModelChecks.length, 'lens: needs a check date and unique model checks');
+  check(hub.includes('id="lens-checks"') && hub.includes('id="rear-cameras"') && (hub.split('id="lens-checks"')[1].split('</ol>')[0].match(/<li><span>\d<\/span>/g) || []).length === 4 && hub.includes('Our bench reading, not a Motorola statement') && hub.includes(`opened ${lensChecksOn}.`) && hub.includes(`"dateModified":"${lensChecksOn}"`) && hub.includes(`Motorola checks added ${lensChecksOn}`) && hub.includes('href="#lens-checks"'), 'lens: hub lacks the section, its steps, dated sources, label, dateModified or hero link');
+  check(helpRows.length === lensModelChecks.length, `lens: expected ${lensModelChecks.length} help rows, found ${helpRows.length}`);
+  check(rearRows.length === rearModels.length && rearModels.length >= 10, `lens: expected ${rearModels.length} rear camera rows, found ${rearRows.length}`);
+  check(sitemap.includes(`<loc>${site.origin}/topics/camera-lens-cover/</loc><lastmod>${lm('topics/camera-lens-cover', lensChecksOn)}</lastmod>`), 'lens: hub lastmod is not the checks date');
+  for (const model of rearModels) {
+    const row = rearRows.find((item) => item.includes(`/guides/${model.slug}-camera-lens-cover-repair-guide/"`));
+    const rear = model.specs.find((item) => item.key === 'rear').value;
+    check(Boolean(row) && row.includes(`<td>${escText(rear)}</td>`) && row.includes(specsUrlOf(model)) && row.includes(`Opened ${specsDateOf(model)}`), `lens: rear camera row for ${model.xtCode} does not match its Motorola facts`);
+  }
+  lensModelChecks.forEach((record, index) => {
+    const model = models.find((item) => item.xtCode === record.xtCode);
+    check(Boolean(model) && new URL(record.source.url).hostname === 'help.motorola.com' && record.source.label.startsWith('Motorola help, Camera issues') && ['helpName', 'software'].every((key) => record[key] && !/[–—]/.test(record[key])), `lens: ${record.xtCode} needs a model record and a help.motorola.com Camera issues source`);
+    check(Boolean(model) && helpRows[index]?.includes(`${escText(model.shortName)}</a><small>${escText(model.xtCode)}</small>`) && helpRows[index].includes(record.source.url), `lens: help row ${index + 1} does not match ${record.xtCode}`);
+  });
+  for (const guide of allGuides) {
+    const html = await readFile(join(outputDir, 'guides', guide.slug, 'index.html'), 'utf8');
+    const linked = ['camera-lens-cover', 'rear-camera'].includes(guide.topic.slug);
+    const record = guide.topic.slug === 'camera-lens-cover' ? lensModelChecks.find((item) => item.xtCode === guide.model.xtCode) : null;
+    if (!linked) {
+      check(!html.includes('data-lens-checks') && !html.includes('data-lens-link'), `${guide.slug}: carries lens checks outside the camera topics`);
+      continue;
+    }
+    const due = guideDate(guide.model, guide.topic.slug);
+    check((html.match(/data-lens-link/g) || []).length === 1 && html.includes('href="/topics/camera-lens-cover/#lens-checks"') && html.includes(`"dateModified":"${due}"`) && sitemap.includes(`<loc>${site.origin}/guides/${guide.slug}/</loc><lastmod>${latest(due, guideMetaLinksOn)}</lastmod>`), `${guide.slug}: missing lens checks link, dateModified or lastmod ${due}`);
+    check(html.includes('data-lens-checks') === Boolean(record) && (!record || ((html.split(record.source.url).length - 1) >= 3 && html.includes(`opened ${lensChecksOn}`))), `${guide.slug}: model lens checks or their source do not match the record`);
+  }
+  for (const topic of topics.filter((item) => item.slug !== 'camera-lens-cover')) {
+    const html = await readFile(join(outputDir, 'topics', topic.slug, 'index.html'), 'utf8');
+    check(!html.includes('data-lens-row') && !html.includes('id="lens-checks"'), `${topic.slug}: shows the lens checks`);
+  }
+  check(llms.includes('#lens-checks'), 'llms.txt: no lens checks line');
 }
 
 // 2026-11-20: /razr-screens/. Five Razr records with their Motorola specifications page, every Parts4Cells Razr listing
