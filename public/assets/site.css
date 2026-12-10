@@ -444,6 +444,17 @@ footer strong { font-size: 20px; } footer p { margin: 8px 0 0; color: var(--mute
 .vibration-table tbody th { min-width: 150px; }
 .vibration-table td:nth-child(3), .vibration-table td:nth-child(4) { min-width: 220px; }
 .vibration-table small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; font-weight: 560; }
+/* 2026-12-10: Motorola camera checks and rear cameras by model on the camera lens cover hub. */
+.lens-checks { margin: 0 0 56px; }
+.lens-checks > p { max-width: 760px; }
+.lens-checks .step-list, .lens-checks .xt-table-wrap { margin-top: 18px; }
+.lens-checks .check-list { margin-top: 12px; }
+.lens-help-table th, .lens-help-table td, .lens-table th, .lens-table td { white-space: normal; vertical-align: top; min-width: 120px; line-height: 1.45; }
+.lens-help-table tbody th, .lens-table tbody th { min-width: 150px; }
+.lens-help-table td:nth-child(3), .lens-table td:nth-child(2) { min-width: 220px; }
+.lens-table td:last-child, .lens-help-table td:last-child { min-width: 200px; }
+.lens-help-table small, .lens-table small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; font-weight: 560; }
+.lens-table thead th:first-child, .lens-table tbody th { position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 var(--line); }
 
 /* Guide library grouped by model (2026-11-26): one compact section per XT record instead of 360 tall cards. */
 .library-jump { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -12px 0 32px; }
