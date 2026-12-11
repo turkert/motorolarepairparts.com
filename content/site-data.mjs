@@ -339,14 +339,18 @@ export const razrListings = [
 // records are the model record XT codes (or RAZR) whose category showed the listing. Only screens and eight common
 // part types are kept (flex cables, frames, fingerprint sensors, vibration motors and small hardware are left out).
 // Raw capture: operations/data/2026-11-27/catalog-prices.txt.
-export const priceCheckOn = '2026-11-27';
+// 2026-12-11: all 25 categories reread the same way (same listings in every category, 15 of the 100 kept listings changed
+// price, markdown or stock; prev holds the 2026-11-27 values). Raw capture: operations/data/2026-12-11/catalog-prices.txt.
+export const priceCheckOn = '2026-12-11';
+// The previous full read; listings whose price, markdown or stock changed since then carry it as prev.
+export const pricePrevCheckOn = '2026-11-27';
 export const priceAllNewUrl = 'https://parts4cells.com/motorola/all-new-motorola-replacement-parts.html';
 export const priceAllNewCount = 40;
 export const priceListings = [
   { item: '210000023774', part: 'screen-frame', price: 40.00, inStock: true, records: ['XT2515', 'XT2437'], title: 'Moto G75 5G (XT2437 - 2024) With Touch + Frame Leaf Green' },
   { item: '210000023773', part: 'screen-frame', price: 21.00, was: 22.11, inStock: true, records: ['XT2515', 'XT2437'], title: 'Moto G75 5G (XT2437 - 2024) LCD With Touch + Frame Slate Gray' },
-  { item: '312602', part: 'screen', price: 17.50, was: 21.88, inStock: false, records: ['XT2515', 'XT2437'], title: 'Motorola MotoG75 5G (XT2437 - 2024) / G Power 5G (XT2515 - 2025) LCD with Touch Black (Refurbished)' },
-  { item: '210000023776', part: 'charging-port', price: 3.00, inStock: true, records: ['XT2515'], title: 'Moto G Power 5G (XT2515 - 2025) Charging Port Board' },
+  { item: '312602', part: 'screen', price: 20.75, inStock: true, prev: { price: 17.50, was: 21.88, inStock: false }, records: ['XT2515', 'XT2437'], title: 'Motorola MotoG75 5G (XT2437 - 2024) / G Power 5G (XT2515 - 2025) LCD with Touch Black (Refurbished)' },
+  { item: '210000023776', part: 'charging-port', price: 2.75, was: 2.99, inStock: true, prev: { price: 3.00, inStock: true }, records: ['XT2515'], title: 'Moto G Power 5G (XT2515 - 2025) Charging Port Board' },
   { item: '210000023757', part: 'rear-camera', price: 7.20, inStock: true, records: ['XT2515', 'XT2415'], title: 'Moto G Power 5G (XT2415 - 2024) / ( XT2515 - 2025 ) Back Camera (Wide)' },
   { item: '210000023777', part: 'rear-camera', price: 4.25, inStock: true, records: ['XT2515', 'XT2437'], title: 'Moto G Power 5G (XT2515 - 2025) / G75 5G (XT2437 - 2024) Back Camera (Ultra Wide)' },
   { item: '210000023779', part: 'rear-camera', price: 8.15, inStock: true, records: ['XT2515'], title: 'Moto G Power (XT2515 2025) Back Camera (8MP)' },
@@ -360,16 +364,16 @@ export const priceListings = [
   { item: '210000023793', part: 'sim-tray', price: 1.25, inStock: true, records: ['XT2515'], title: 'Moto G Power 5G (XT2515 - 2025) Single SIM Card Tray Slate Gray' },
   { item: '210000023724', part: 'screen-frame', price: 11.00, was: 11.22, inStock: true, records: ['XT2513'], title: 'Motorola Moto G 5G XT2513 LCD With Touch + Frame Black ( 2025 )' },
   { item: '312603', part: 'screen', price: 9.50, was: 9.79, inStock: true, records: ['XT2513'], title: 'Motorola Moto G 5G XT2513 LCD with Touch Black (Refurbished) ( 2025 )' },
-  { item: '210000023727', part: 'charging-port', price: 3.03, inStock: true, records: ['XT2513'], title: 'Moto G 5G XT2513 Charging Port Board ( 2025 )' },
+  { item: '210000023727', part: 'charging-port', price: 2.75, was: 3.02, inStock: true, prev: { price: 3.03, inStock: true }, records: ['XT2513'], title: 'Moto G 5G XT2513 Charging Port Board ( 2025 )' },
   { item: '210000023729', part: 'rear-camera', price: 3.00, inStock: true, records: ['XT2513'], title: 'Moto G 5G XT2513 Back Camera (Macro) ( 2025 )' },
-  { item: '210000023725', part: 'battery', price: 8.25, inStock: true, records: ['XT2513'], title: 'Moto G 5G XT2513 / Battery (RA50) ( 2025 )' },
+  { item: '210000023725', part: 'battery', price: 8.25, inStock: false, prev: { price: 8.25, inStock: true }, records: ['XT2513'], title: 'Moto G 5G XT2513 / Battery (RA50) ( 2025 )' },
   { item: '210000023731', part: 'earpiece', price: 1.41, inStock: true, records: ['XT2513'], title: 'Moto G 5G XT2513 Earpiece Speaker ( 2025 )' },
   { item: '210000023732', part: 'loudspeaker', price: 1.40, inStock: true, records: ['XT2513'], title: 'Moto G 5G XT2513 Loudspeaker ( 2025 )' },
   { item: '210000023744', part: 'sim-tray', price: 1.60, inStock: true, records: ['XT2513'], title: 'Moto G 5G XT2513 Single Sim Card Tray Forest Gray ( 2025 )' },
-  { item: '309204', part: 'screen-frame', price: 11.50, inStock: true, records: ['XT2415'], title: 'Motorola G Power 5G (XT2415/2024) LCD With Touch + Frame Black (Refurbished)' },
+  { item: '309204', part: 'screen-frame', price: 17.50, inStock: true, prev: { price: 11.50, inStock: true }, records: ['XT2415'], title: 'Motorola G Power 5G (XT2415/2024) LCD With Touch + Frame Black (Refurbished)' },
   { item: '309029', part: 'screen', price: 9.75, inStock: true, records: ['XT2415'], title: 'Motorola G Power 5G (XT2415/2024) LCD With Touch Black (Refurbished)' },
   { item: '309071', part: 'battery', price: 7.50, inStock: true, records: ['XT2415'], title: 'Motorola G Power 5G ( XT2415 / 2024 ) / Moto G55 5G ( XT2435 / 2024 ) Battery' },
-  { item: '210000023753', part: 'charging-port', price: 3.15, inStock: true, records: ['XT2415'], title: 'Moto G Power 5G (XT2415 - 2024 Charging Port Board (US Version)' },
+  { item: '210000023753', part: 'charging-port', price: 2.90, was: 3.15, inStock: true, prev: { price: 3.15, inStock: true }, records: ['XT2415'], title: 'Moto G Power 5G (XT2415 - 2024 Charging Port Board (US Version)' },
   { item: '210000023756', part: 'front-camera', price: 4.50, inStock: true, records: ['XT2415', 'XT2437'], title: 'Moto G Power 5G (XT2415 - 2024) / G75 5G (XT2437 / 2024) / G23 (XT2333 / 2023) Front Camera' },
   { item: '210000023764', part: 'back-cover', price: 5.00, inStock: true, records: ['XT2415'], title: 'Moto G Power 5G (XT2415 - 2024) Back Housing Outer Space' },
   { item: '210000023760', part: 'loudspeaker', price: 2.41, inStock: true, records: ['XT2415'], title: 'Moto G Power 5G (XT2415 - 2024) Loudspeaker' },
@@ -379,11 +383,11 @@ export const priceListings = [
   { item: '308518', part: 'screen-frame', price: 11.75, was: 15.46, inStock: true, records: ['XT2413'], title: 'Motorola Moto G Play XT2413 2024 LCD with Touch + Frame Black (Refurbished)' },
   { item: '308517', part: 'screen', price: 9.40, was: 9.79, inStock: true, records: ['XT2413'], title: 'Motorola Moto G Play XT2413 2024 LCD with Touch Black (Refurbished)' },
   { item: '210000023726', part: 'battery', price: 8.50, inStock: true, records: ['XT2413', 'XT2423'], title: 'Moto G 5G (XT2417 - 2024) / Moto G Play (XT2413 - 2024) / Moto G34 (XT2363 - 2023) / Moto G24 (XT2423 - 2024) / G04 (XT2421 - 2024) (QF50) Battery' },
-  { item: '310704', part: 'screen-frame', price: 50.00, was: 60.98, inStock: true, records: ['XT2419'], title: 'Motorola G Stylus 5G XT2419 2024 LCD With Touch + Frame Red (Refurbished)' },
+  { item: '310704', part: 'screen-frame', price: 50.00, inStock: true, prev: { price: 50.00, was: 60.98, inStock: true }, records: ['XT2419'], title: 'Motorola G Stylus 5G XT2419 2024 LCD With Touch + Frame Red (Refurbished)' },
   { item: '309826', part: 'screen-frame', price: 36.50, inStock: false, records: ['XT2419'], title: 'Motorola G Stylus 5G XT2419 2024 LCD With Touch + Frame Caramel Latte (Refurbished)' },
   { item: '309825', part: 'screen', price: 33.50, was: 44.08, inStock: true, records: ['XT2419'], title: 'Motorola G Stylus 5G XT2419 2024 LCD With Touch Black (Refurbished)' },
   { item: '210000026915', part: 'screen-frame', price: 41.00, was: 59.42, inStock: true, records: ['XT2517-1/2/3'], title: 'Motorola Moto G Stylus 5G (XT2517-3 / 2025) / Moto Edge 60 Stylus (XT2517-4 / 2025) LCD with Touch + Frame (Gibraltar Sea)' },
-  { item: '210000026916', part: 'screen-frame', price: 35.00, was: 39.33, inStock: true, records: ['XT2517-1/2/3'], title: 'Motorola Moto G Stylus 5G (XT2517-3 / 2025) / Moto Edge 60 Stylus (XT2517-4 / 2025) LCD with Touch + Frame (Surf the Web)' },
+  { item: '210000026916', part: 'screen-frame', price: 35.00, was: 39.33, inStock: false, prev: { price: 35.00, was: 39.33, inStock: true }, records: ['XT2517-1/2/3'], title: 'Motorola Moto G Stylus 5G (XT2517-3 / 2025) / Moto Edge 60 Stylus (XT2517-4 / 2025) LCD with Touch + Frame (Surf the Web)' },
   { item: '210000023752', part: 'rear-camera', price: 9.00, inStock: true, records: ['XT2517-1/2/3'], title: 'Moto G Stylus 5G (XT2517 - 2025) / Moto G96 (XT2531 / 2025) Back Camera (Wide)' },
   { item: '210000024109', part: 'screen-frame', price: 62.00, inStock: true, records: ['XT2527'], title: 'MOTO G86 XT2527 LCD With Touch + Frame Red' },
   { item: '210000024110', part: 'screen-frame', price: 62.00, inStock: true, records: ['XT2527'], title: 'MOTO G86 XT2527 LCD With Touch + Frame Purple' },
@@ -416,17 +420,17 @@ export const priceListings = [
   { item: '304605', part: 'battery', price: 5.00, inStock: true, records: ['XT2143'], title: 'Motorola Edge 20 Battery XT2143' },
   { item: '304606', part: 'charging-port', price: 4.00, inStock: true, records: ['XT2143'], title: 'Motorola Edge 20 Charging Port Flex XT2143' },
   { item: '304990', part: 'earpiece', price: 1.00, inStock: true, records: ['XT2143', 'XT2113'], title: 'Motorola Moto G Fast / E / One 5G / G Play / One 5G ACE / G 5G / G 5G Plus / G Stylus / G100 / G Stylus 5G / G50 Edge 20 Earpiece XT2045, XT2052, XT2075, XT2093, XT2113, XT2115, XT2125, XT2131, XT2137, XT2143' },
-  { item: '308224', part: 'screen-frame', price: 18.75, was: 21.07, inStock: true, records: ['XT2113'], title: 'Motorola One 5G ACE LCD With Touch + Frame Black XT2113' },
+  { item: '308224', part: 'screen-frame', price: 18.75, inStock: true, prev: { price: 18.75, was: 21.07, inStock: true }, records: ['XT2113'], title: 'Motorola One 5G ACE LCD With Touch + Frame Black XT2113' },
   { item: '308225', part: 'screen-frame', price: 15.50, inStock: true, records: ['XT2113'], title: 'Motorola One 5G ACE UW LCD With Touch + Frame Black XT2113' },
   { item: '304152', part: 'screen', price: 15.00, inStock: true, records: ['XT2113'], title: 'Motorola Moto G 5G / One 5G ACE LCD With Touch Black XT2113 / XT2113-2 / XT2113-3 Incell' },
   { item: '300223', part: 'rear-camera', price: 1.00, inStock: true, records: ['XT1929'], title: 'Motorola Moto Z3 Play Back Camera XT1929' },
   { item: '300221', part: 'front-camera', price: 1.00, inStock: true, records: ['XT1929'], title: 'Motorola Moto Z3 / Z3 Play Front Camera XT1929-17, XT1929' },
   { item: '302114', part: 'screen', price: 12.00, inStock: false, records: ['XT1929'], title: 'Motorola Moto Z3 Play LCD with Touch White XT1929' },
   { item: '200367', part: 'screen', price: 12.00, inStock: false, records: ['XT1929'], title: 'Motorola Moto Z3 Play LCD with Touch Black XT1929' },
-  { item: '210000025798', part: 'screen-frame', price: 20.00, inStock: false, records: ['XT2613', 'XT2615'], title: 'Motorola Moto G Play (XT2615 / 2026) LCD With Touch + Frame Black' },
-  { item: '210000025797', part: 'screen', price: 9.50, was: 15.08, inStock: true, records: ['XT2613', 'XT2615'], title: 'Motorola Moto G Play (XT2615 / 2026) / G 5G (XT2613 / 2026) LCD with Touch Black' },
-  { item: '210000026939', part: 'screen-frame', price: 23.50, inStock: true, records: ['XT2617'], title: 'Motorola Moto G Power 5G (XT2617 / 2026) LCD with Touch + Frame (Evening Blue)' },
-  { item: '210000026943', part: 'screen', price: 40.00, was: 41.67, inStock: true, records: ['XT2619'], title: 'Motorola Moto G Stylus (XT2619 / 2026) LCD with Touch Black' },
+  { item: '210000025798', part: 'screen-frame', price: 19.00, was: 20.00, inStock: true, prev: { price: 20.00, inStock: false }, records: ['XT2613', 'XT2615'], title: 'Motorola Moto G Play (XT2615 / 2026) LCD With Touch + Frame Black' },
+  { item: '210000025797', part: 'screen', price: 12.00, inStock: true, prev: { price: 9.50, was: 15.08, inStock: true }, records: ['XT2613', 'XT2615'], title: 'Motorola Moto G Play (XT2615 / 2026) / G 5G (XT2613 / 2026) LCD with Touch Black' },
+  { item: '210000026939', part: 'screen-frame', price: 23.50, inStock: false, prev: { price: 23.50, inStock: true }, records: ['XT2617'], title: 'Motorola Moto G Power 5G (XT2617 / 2026) LCD with Touch + Frame (Evening Blue)' },
+  { item: '210000026943', part: 'screen', price: 40.00, was: 41.67, inStock: false, prev: { price: 40.00, was: 41.67, inStock: true }, records: ['XT2619'], title: 'Motorola Moto G Stylus (XT2619 / 2026) LCD with Touch Black' },
   { item: '210000026961', part: 'screen-inner', price: 376.00, inStock: true, records: ['RAZR'], title: 'Motorola Razr Ultra 2025 (XT2551 / 2025) / Razr 60 Ultra (XT2551 / 2025) Inner LCD with Touch + Frame (Moutain Trail)' },
   { item: '210000026960', part: 'screen-inner', price: 376.00, inStock: true, records: ['RAZR'], title: 'Motorola Razr Ultra 2025 (XT2551 / 2025) / Razr 60 Ultra (XT2551 / 2025) Inner LCD with Touch + Frame (Scarab)' },
   { item: '210000026959', part: 'screen-inner', price: 376.00, inStock: true, records: ['RAZR'], title: 'Motorola Razr Ultra 2025 (XT2551 / 2025) / Razr 60 Ultra (XT2551 / 2025) Inner LCD with Touch + Frame (Rio Red)' },
@@ -439,8 +443,8 @@ export const priceListings = [
   { item: '210000026962', part: 'screen-inner', price: 356.00, inStock: true, records: ['RAZR'], title: 'Motorola Razr 2025 / Razr 60 (XT2553 / 2025) Inner LCD with Touch + Frame (Gibraltar Sea)' },
   { item: '210000026955', part: 'screen-inner', price: 356.00, inStock: true, records: ['RAZR'], title: 'Motorola Razr 2024 / Razr 50 (XT2453 / 2024) Inner LCD with Touch + Frame (Beach Sand)' },
   { item: '210000026954', part: 'screen-inner', price: 355.00, inStock: true, records: ['RAZR'], title: 'Motorola Razr 2024 / Razr 50 (XT2453 / 2024) Inner LCD with Touch + Frame (Spritz Orange)' },
-  { item: '210000026949', part: 'screen-inner', price: 300.00, was: 375.00, inStock: true, records: ['RAZR'], title: 'Motorola Razr Plus 2024 / Razr 50 Ultra (XT2451 / 2024) / Razr Plus 2025 (XT2557) Inner LCD with Touch + Frame (Midnight Blue)' },
-  { item: '210000026965', part: 'screen-inner', price: 265.00, was: 281.91, inStock: true, records: ['RAZR'], title: 'Motorola Razr 2025 / Razr 60 (XT2553 / 2025) Inner LCD with Touch + Frame (Parfait Pink)' },
+  { item: '210000026949', part: 'screen-inner', price: 300.00, inStock: true, prev: { price: 300.00, was: 375.00, inStock: true }, records: ['RAZR'], title: 'Motorola Razr Plus 2024 / Razr 50 Ultra (XT2451 / 2024) / Razr Plus 2025 (XT2557) Inner LCD with Touch + Frame (Midnight Blue)' },
+  { item: '210000026965', part: 'screen-inner', price: 265.00, inStock: true, prev: { price: 265.00, was: 281.91, inStock: true }, records: ['RAZR'], title: 'Motorola Razr 2025 / Razr 60 (XT2553 / 2025) Inner LCD with Touch + Frame (Parfait Pink)' },
   { item: '210000026953', part: 'screen-outer', price: 52.50, inStock: false, records: ['RAZR'], title: 'Motorola Razr 2024 / Razr 50 (XT2453 / 2024) /Razr 2025 / Razr 60 (XT2553 / 2025) Outer LCD with Touch Black' },
   { item: '210000026948', part: 'screen-outer', price: 49.20, inStock: true, records: ['RAZR'], title: 'Motorola Razr Plus 2024 / Razr 50 Ultra (XT2451 / 2024) / Razr Plus 2025 (XT2557) Outer LCD with Touch Black' },
 ];
