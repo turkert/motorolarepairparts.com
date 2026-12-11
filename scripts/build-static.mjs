@@ -2,6 +2,9 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allGuides, chargingSpecs, chargingSpecsOn, lensChecksOn, lensModelChecks, models, priceAllNewCount, priceAllNewUrl, priceCheckOn, priceListings, razrListings, razrModels, razrScreensOn, razrSeriesUrl, site, sourceRecords, sources, sourcesCheckedOn, topics, vibrationChecksOn, vibrationModelChecks, vibrationSources } from '../content/site-data.mjs';
+// pricePrevCheckOn (2026-12-11) is read from the namespace so these scripts also build the earlier data file.
+import * as siteData from '../content/site-data.mjs';
+const pricePrevCheckOn = siteData.pricePrevCheckOn || '';
 
 // Display order: newest model year first, otherwise the original order (guide numbers stay stable).
 const modelsByRecency = [...models].sort((a, b) => (b.year >= 2026) - (a.year >= 2026));
@@ -680,6 +683,18 @@ const priceParts = [
   { part: 'back-cover', label: 'Back cover or back housing' },
   { part: 'sim-tray', label: 'SIM card tray' },
 ];
+// 2026-12-11: listings whose price, markdown or stock changed since pricePrevCheckOn carry prev (content/site-data.mjs).
+const prevDate = new Date(`${pricePrevCheckOn}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const priceState = (state) => (state.inStock ? `${usd(state.price)}${state.was ? ` (marked down from ${usd(state.was)})` : ''}` : 'Out of stock');
+const priceChangeKind = (listing) => {
+  const before = listing.prev;
+  if (before.inStock !== listing.inStock) return listing.inStock ? 'Back in stock' : 'Now out of stock';
+  if (before.price !== listing.price) return listing.price > before.price ? `Up ${usd(listing.price - before.price)}` : `Down ${usd(before.price - listing.price)}`;
+  if (before.was && !listing.was) return 'Markdown ended, same price';
+  if (!before.was && listing.was) return 'Now marked down';
+  return 'Changed';
+};
+const priceChangeParts = { screen: 'Screen', 'screen-frame': 'Screen with frame', 'screen-inner': 'Razr inner screen', 'screen-outer': 'Razr outer screen', battery: 'Battery', 'charging-port': 'Charging port', 'rear-camera': 'Rear camera', 'front-camera': 'Front camera', loudspeaker: 'Loudspeaker', earpiece: 'Earpiece speaker', 'back-cover': 'Back cover', 'sim-tray': 'SIM card tray' };
 const frameComparisons = () => models.map((model) => {
   const stocked = modelScreens(model).filter((listing) => listing.inStock);
   const plain = stocked.filter((listing) => listing.part === 'screen');
@@ -743,12 +758,22 @@ function pricesPage() {
   const allScreensCount = stockedScreens.length;
   const plainG = groupScreens(priceGroups[1]);
   const lowG = plainG.filter((listing) => listing.price <= 25);
+  const changed = priceListings.filter((listing) => listing.prev);
+  const kinds = changed.map(priceChangeKind);
+  const countKind = (test) => kinds.filter(test).length;
+  const ups = countKind((kind) => kind.startsWith('Up')); const downs = countKind((kind) => kind.startsWith('Down'));
+  const outs = countKind((kind) => kind === 'Now out of stock'); const backs = countKind((kind) => kind === 'Back in stock');
+  const ended = countKind((kind) => kind.startsWith('Markdown ended'));
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const changedText = `The same listings were read on ${prevDate} and again on ${priceDate}. ${changed.length} of the ${priceListings.length} kept listings changed: ${[ups && `${plural(ups, 'price went', 'prices went')} up`, downs && `${plural(downs, 'went', 'went')} down`, outs && `${plural(outs, 'listing went', 'listings went')} out of stock`, backs && `${plural(backs, 'came', 'came')} back in stock`, ended && `${plural(ended, 'markdown ended', 'markdowns ended')} at the same price`].filter(Boolean).join(', ')}. That is why a price on this page is a dated reference, not a quote.`;
+  const changeRows = changed.map((listing) => `<tr data-price-change="${esc(listing.item)}"><th scope="row" title="${esc(listing.title)}">${esc(priceChangeParts[listing.part] || listing.part)}${/refurbished/i.test(listing.title) ? ' (refurbished)' : ''}<small>${esc(listing.records.join(', '))} · item ${esc(listing.item)}</small></th><td>${esc(priceState(listing.prev))}</td><td>${esc(priceState(listing))}</td><td>${esc(priceChangeKind(listing))}</td></tr>`).join('');
   return `${head({ title, description, route, schema: [schema, trail.schema], fullTitle: 'Motorola parts prices by XT code: what sets the price' })}${header()}<main id="main" class="article-shell"><article>
     ${trail.html}
     <header class="article-hero"><p class="eyebrow">Parts prices · Checked ${priceDate}</p><h1>What sets the price of a Motorola repair part?</h1><p class="article-deck">The part you need and the phone's XT code set most of the price. Within one model, the frame, the panel label, the condition and the color move it again. The tables below show listing prices for ${models.length} XT codes and the Razr flip phones, read on ${priceDate}.</p></header>
     <section class="quick-take"><strong>Quick take</strong><p>On ${priceDate}, ${allScreensCount} screen listings were in stock for these ${models.length} models, from ${usd(cheapest.price)} (${esc(cheapestModel.shortName)}) to ${usd(dearest.price)} (${esc(dearestModel.shortName)}). Razr inner foldable screens cost ${priceRange(innerRazr)}. Batteries cost ${priceRange(stockedPart('battery'))} and charging port boards ${priceRange(stockedPart('charging-port'))}. Prices change often, so treat these as a dated reference and check the live listing before you quote.</p></section>
     <section class="content-section" id="by-series"><h2>How much does a Motorola screen cost?</h2><p>It depends first on the series. Moto E screens and most Moto G screens sit at the low end: ${lowG.length} of ${plainG.length} in-stock Moto G listings outside the Stylus line cost $25.00 or less. The Moto G Stylus and Edge screens cost several times more, and the Razr's foldable inner screen is in a range of its own. In-stock screen listings on ${priceDate}:</p><div class="xt-table-wrap"><table class="xt-table charging-table price-table"><caption class="visually-hidden">In-stock screen listing prices by series, ${priceCheckOn}</caption><thead><tr><th scope="col">Series</th><th scope="col">Model records</th><th scope="col">In-stock screen listings</th><th scope="col">Price range</th></tr></thead><tbody>${groupRows}</tbody></table></div><p class="source-note">The Razr rows cover the five 2024 and 2025 Razr phones on <a class="inline-link" href="/razr-screens/">Motorola Razr screens by XT code</a>. A listing shown in two model categories is counted once.</p></section>
     <section class="content-section" id="by-model"><h2>Screen prices by XT code</h2><p>Each row gives the lowest and highest in-stock price for a screen with touch, without and with the frame, as the listing titles describe them. Open the model hub for its guides and its live parts category.</p><div class="xt-table-wrap"><table class="xt-table charging-table price-table"><caption class="visually-hidden">Screen listing prices by Motorola XT code, ${priceCheckOn}</caption><thead><tr><th scope="col">Model</th><th scope="col" class="xt-opt">Family</th><th scope="col">Screen without frame</th><th scope="col">Screen with frame</th><th scope="col">In stock</th><th scope="col">Notes</th></tr></thead><tbody>${modelRows}</tbody></table></div><p class="source-note">"No listing" means the category had no such screen on ${priceDate}; "Out of stock" means it had one but none in stock, so no price is given. A shared listing is one that appeared in more than one model category.</p></section>
+    ${changed.length ? `<section class="content-section" id="changes"><h2>What changed since ${prevDate}?</h2><p>${changedText}</p><div class="xt-table-wrap"><table class="xt-table charging-table price-table"><caption class="visually-hidden">Listings that changed between ${pricePrevCheckOn} and ${priceCheckOn}</caption><thead><tr><th scope="col">Listing</th><th scope="col">${esc(prevDate)}</th><th scope="col">${esc(priceDate)}</th><th scope="col">Change</th></tr></thead><tbody>${changeRows}</tbody></table></div><p class="source-note">The other ${priceListings.length - changed.length} listings showed the same price, markdown and stock state on both dates, and every category listed the same items. A struck-through price is the catalog's own "was" figure. Search the item number in the model category to see the full listing title.</p></section>` : ''}
     <section class="content-section" id="drivers"><h2>Why does the same model have different screen prices?</h2><ul class="check-list">
       <li><strong>Frame or no frame.</strong> ${frames.length} model records had both kinds in stock. The cheapest listing with the frame cost more in ${frameHigher.length} of them, by ${usd(Math.min(...gaps))} to ${usd(Math.max(...gaps))}${frameEqual.length ? `; it cost the same for ${frameEqual.map((row) => esc(row.model.shortName)).join(', ')}` : ''}${frameLower.length ? `; it cost less for ${frameLower.map((row) => `${esc(row.model.shortName)} (${usd(row.framed.price)} for an Incell listing against ${usd(row.plain.price)})`).join(', ')}` : ''}. Compare like with like: the two listings can differ in condition or label too. A frame listing saves moving the panel to the old frame.</li>
       <li><strong>Panel label.</strong> For the ${esc(models.find((model) => model.xtCode === 'XT2307-1').shortName)}, the OLED listing cost ${usd(oled.price)} and the LCD listing labelled "Best Quality" ${usd(lcd.price)}. Some budget listings say Incell. Read the label as the catalog's description of the panel and compare it with what the phone shipped with.</li>
@@ -903,9 +928,12 @@ const lastmodFor = (route) => {
 // 2026-11-20: new /razr-screens/ page; links to it added on /models/, /parts/, /xt-code/ and the display assembly hub.
 const razrLinkRoutes = [razrRoute, 'models', 'parts', 'xt-code', 'topics/display-assembly'];
 // 2026-11-27: new /motorola-parts-prices/ page; links to it added on the homepage, /parts/ and the display assembly hub.
-const priceLinkRoutes = [priceRoute, '', 'parts', 'topics/display-assembly'];
+// 2026-12-11: the prices were reread; only the price page itself changed, so the linking pages keep 2026-11-27.
+const priceLinksAddedOn = '2026-11-27';
+const priceLinkRoutes = ['', 'parts', 'topics/display-assembly'];
 const baseLastmod = (route) => {
-  if (priceLinkRoutes.includes(route)) return priceCheckOn;
+  if (route === priceRoute) return priceCheckOn;
+  if (priceLinkRoutes.includes(route)) return priceLinksAddedOn;
   if (route === 'guides') return guideLibraryGroupedOn;
   if (razrLinkRoutes.includes(route)) return razrScreensOn;
   if (specRoutes.has(route)) return specRoutes.get(route);

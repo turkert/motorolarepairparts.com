@@ -3,6 +3,9 @@ import { access, readFile, readdir } from 'node:fs/promises';
 import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allGuides, chargingSpecs, chargingSpecsOn, lensChecksOn, lensModelChecks, models, priceAllNewUrl, priceCheckOn, priceListings, razrListings, razrModels, razrScreensOn, razrSeriesUrl, site, sourceRecords, sources, sourcesCheckedOn, topics, vibrationChecksOn, vibrationModelChecks, vibrationSources } from '../content/site-data.mjs';
+// pricePrevCheckOn (2026-12-11) is read from the namespace so these scripts also build the earlier data file.
+import * as siteData from '../content/site-data.mjs';
+const pricePrevCheckOn = siteData.pricePrevCheckOn || '';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outputDir = resolve(projectRoot, 'dist-static');
@@ -73,6 +76,7 @@ function pngDimensions(buffer) {
 // Expected counts follow the model records (20 originals; 24 since 2026-11-07 with four 2026 Moto G models).
 const M = models.length;
 const G = M * topics.length;
+const priceLinksAddedOn = '2026-11-27';
 const H = G + M + topics.length + 12; // 12 = home, 6 index/reference pages, privacy, xt-code (2026-11-09), razr-screens (2026-11-20), motorola-parts-prices (2026-11-27), 404
 check(M >= 20, `Source data contains ${M} models, expected at least 20`);
 check(allGuides.length === G, `Source data contains ${allGuides.length} guides, expected ${G}`);
@@ -278,7 +282,7 @@ for (const guide of allGuides) check(sitemapUrls.includes(`${site.origin}/guides
 const llms = await readFile(join(outputDir, 'llms.txt'), 'utf8');
 check(llms.startsWith('# Motorola Repair Parts') && llms.includes(`${site.origin}/guides/`) && llms.includes(`${site.origin}/xt-code/`), 'llms.txt is missing or incomplete');
 check(sitemapUrls.includes(`${site.origin}/xt-code/`), 'Sitemap is missing /xt-code/');
-// The homepage lastmod moved to priceCheckOn on 2026-11-27 (link to /motorola-parts-prices/); checked in that block.
+// The homepage lastmod moved to 2026-11-27 (priceLinksAddedOn) (link to /motorola-parts-prices/); checked in that block.
 for (const route of ['sources/']) check(sitemap.includes(`<loc>${site.origin}/${route}</loc><lastmod>${sourcesCheckedOn}</lastmod>`), `Sitemap lastmod for /${route} is not ${sourcesCheckedOn}`);
 for (const icon of ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png']) check(await exists(join(outputDir, icon)), `${icon} is missing`);
 const robots = await readFile(join(outputDir, 'robots.txt'), 'utf8');
@@ -658,8 +662,8 @@ for (const file of htmlFiles) {
   check(!/[–—]/.test(page), 'razr-screens: contains an en or em dash');
   for (const route of ['models', 'parts', 'xt-code', 'topics/display-assembly']) {
     check((await readFile(join(outputDir, route, 'index.html'), 'utf8')).includes('href="/razr-screens/"'), `${route}: missing link to /razr-screens/`);
-    // parts and the display assembly hub moved to priceCheckOn on 2026-11-27 (links to /motorola-parts-prices/).
-    const expected = ['parts', 'topics/display-assembly'].includes(route) ? priceCheckOn : razrScreensOn;
+    // parts and the display assembly hub moved to 2026-11-27 (links to /motorola-parts-prices/); the 2026-12-11 price reread changed only the price page.
+    const expected = ['parts', 'topics/display-assembly'].includes(route) ? priceLinksAddedOn : razrScreensOn;
     check(sitemap.includes(`<loc>${site.origin}/${route}/</loc><lastmod>${lm(route, expected)}</lastmod>`), `${route}: lastmod is not ${lm(route, expected)}`);
   }
   check(llms.includes(`${site.origin}/razr-screens/`), 'llms.txt: missing /razr-screens/');
@@ -720,7 +724,7 @@ check(manifest.htmlPages === H && manifest.sitemapUrls === H - 1, 'Build manifes
   check(models.every((model) => priceListings.some((listing) => screenParts.includes(listing.part) && listing.records.includes(model.xtCode))), 'prices: a model record has no screen listing');
   check(razrListings.every((item) => priceListings.some((listing) => listing.item === item.item && listing.records.includes('RAZR') && listing.part === `screen-${item.screen}`)), 'prices: a Razr screen listing has no price');
   check(priceListings.filter((listing) => screenParts.includes(listing.part)).every((listing) => /with touch/i.test(listing.title) && (listing.part === 'screen-frame') === /frame/i.test(listing.title)), 'prices: a screen listing is classed with or without frame against its title');
-  for (const [item, price] of [['308464', 47], ['308465', 37], ['210000023774', 40], ['210000023773', 21], ['210000025797', 9.5]]) check(priceListings.some((listing) => listing.item === item && listing.price === price && listing.inStock), `prices: the page names item ${item} at ${price} in stock`);
+  for (const [item, price] of [['308464', 47], ['308465', 37], ['210000023774', 40], ['210000023773', 21]]) check(priceListings.some((listing) => listing.item === item && listing.price === price && listing.inStock), `prices: the page names item ${item} at ${price} in stock`);
   const page = await readFile(join(outputDir, route, 'index.html'), 'utf8');
   checkBreadcrumbs(page, route, ['Home', 'Parts', 'Prices']);
   check((page.match(/<h1[\s>]/g) || []).length === 1, 'prices: expected one H1');
@@ -735,7 +739,17 @@ check(manifest.htmlPages === H && manifest.sitemapUrls === H - 1, 'Build manifes
   for (const linking of ['', 'parts', 'topics/display-assembly']) {
     const html = await readFile(linking ? join(outputDir, linking, 'index.html') : join(outputDir, 'index.html'), 'utf8');
     check(html.includes(`href="/${route}/"`), `${linking || 'home'}: missing link to /${route}/`);
-    check(sitemap.includes(`<loc>${site.origin}/${linking ? `${linking}/` : ''}</loc><lastmod>${lm(linking, priceCheckOn)}</lastmod>`), `${linking || 'home'}: lastmod is not ${lm(linking, priceCheckOn)}`);
+    check(sitemap.includes(`<loc>${site.origin}/${linking ? `${linking}/` : ''}</loc><lastmod>${lm(linking, priceLinksAddedOn)}</lastmod>`), `${linking || 'home'}: lastmod is not ${lm(linking, priceLinksAddedOn)}`);
+  }
+  // 2026-12-11 reread: listings that changed carry prev (the pricePrevCheckOn values); the page shows one row per change.
+  const shared = priceListings.find((listing) => listing.item === '210000025797');
+  check(shared && shared.inStock && page.includes(`item 210000025797, whose title names both`) && page.includes(`at $${shared.price.toFixed(2)}. Order by the codes`), 'prices: the shared listings example does not match its listing');
+  const changed = priceListings.filter((listing) => listing.prev);
+  if (pricePrevCheckOn) {
+  check(/^\d{4}-\d{2}-\d{2}$/.test(pricePrevCheckOn) && pricePrevCheckOn < priceCheckOn, 'prices: pricePrevCheckOn is not an earlier date');
+  check(changed.every((listing) => Number.isFinite(listing.prev.price) && listing.prev.price > 0 && typeof listing.prev.inStock === 'boolean' && (listing.prev.was === undefined || listing.prev.was > listing.prev.price) && (listing.prev.price !== listing.price || listing.prev.inStock !== listing.inStock || listing.prev.was !== listing.was)), 'prices: a prev entry is malformed or equals the current state');
+  check((page.match(/data-price-change=/g) || []).length === changed.length && changed.length > 0, 'prices: expected one change row per changed listing');
+  check(page.includes(`id="changes"`) && page.includes(`${changed.length} of the ${priceListings.length} kept listings changed`), 'prices: the change summary is missing or miscounted');
   }
   check(llms.includes(`${site.origin}/${route}/`), `llms.txt: missing /${route}/`);
 }
