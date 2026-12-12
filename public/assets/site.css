@@ -571,3 +571,9 @@ a.inline-link,.inline-link{color:var(--teal);text-decoration:underline;text-deco
 @media (max-width:700px){.decoder form{grid-template-columns:1fr}.decoder .hit{grid-template-columns:1fr}}
 .part-strip img{background:#fff;aspect-ratio:4/3;border:1px solid var(--line)}
 .decoder input::placeholder{text-transform:none;letter-spacing:0;font-weight:400;color:#7a8586}
+/* 2026-12-12: topic hubs list their model guides as compact rows grouped by family. */
+.topic-family { margin-top: 18px; }
+.topic-family h3 { margin: 0 0 4px; font-size: 17px; line-height: 1.2; letter-spacing: -.01em; }
+.topic-family h3 span { margin-left: 6px; color: var(--muted); font-size: 13px; font-weight: 650; }
+.topic-guide-links .guide-link-count { text-align: right; }
+@media (max-width: 760px) { .topic-family { margin-top: 14px; } }
