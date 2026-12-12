@@ -272,7 +272,9 @@ const codeFixRoutes = new Set(codeFixOn ? ['xt-code', 'models', 'guides', 'parts
 const modelIndexCompactOn = '2026-12-01';
 // 2026-12-02: the 'Motorola facts' mark makes the newest facts date part of the /models/ lastmod.
 const modelIndexOn = [modelIndexCompactOn, ...models.map((model) => (model.specs ? model.specsOn || model.checkedOn : ''))].sort().pop();
-const lm = (route, date) => [date, codeFixRoutes.has(route) ? codeFixOn : '', route === 'models' ? modelIndexOn : ''].sort().pop();
+// 2026-12-12: every topic hub lists its model guides as compact rows, so topic routes carry at least topicListOn.
+const topicListOn = '2026-12-12';
+const lm = (route, date) => [date, codeFixRoutes.has(route) ? codeFixOn : '', route === 'models' ? modelIndexOn : '', /^topics\/./.test(route) ? topicListOn : ''].sort().pop();
 check(sitemapUrls.length === H - 1, `Sitemap has ${sitemapUrls.length} URLs, expected ${H - 1}`);
 check(new Set(sitemapUrls).size === H - 1, 'Sitemap URLs are not unique');
 check(!sitemapUrls.some((url) => /\/(?:disclosure|editorial)\//.test(url)), 'Sitemap contains removed detail routes');
@@ -782,6 +784,27 @@ for (const model of codeNoteModels) {
   check(!llms.includes(`(${note.formerCode}/`), `llms.txt: still labels the ${model.shortName} as ${note.formerCode}`);
 }
 
+// Topic hubs as compact model lists (2026-12-12): one row per model record grouped by family, with XT code, year and the
+// dated listing count for that part; no tall cards; plain hubs show the list directly under the hero; lastmod topicListOn.
+// Negative test: a missing model, a wrong count or the old library cards fail.
+for (const topic of topics) {
+  const hub = await readFile(join(outputDir, 'topics', topic.slug, 'index.html'), 'utf8');
+  const nav = captures(hub, /<section class="content-section hub-guides topic-guides" id="model-guides"[^>]*>([\s\S]*?)<\/section>/g)[0] || '';
+  check((nav.match(/<li data-topic-guide>/g) || []).length === models.length, `topics/${topic.slug}: list needs ${models.length} model rows`);
+  for (const model of models) {
+    const guide = allGuides.find((item) => item.model.slug === model.slug && item.topic.slug === topic.slug);
+    const count = (model.catalogListings || []).filter((item) => item.topic === topic.slug).length;
+    const label = model.catalogListings ? ` · ${count ? `${count} listed` : 'none listed'}` : '';
+    check(nav.includes(`<a href="/guides/${guide.slug}/"><span class="guide-link-name">${escText(model.shortName)}</span><small class="guide-link-count${model.catalogListings && !count ? ' is-none' : ''}">${escText(model.xtCode)} · ${model.year}${label}</small></a>`), `${guide.slug}: topic list row or count wrong`);
+  }
+  check(!hub.includes('class="library-card"') && !hub.includes('class="library-grid"') && !hub.includes('library-heading'), `topics/${topic.slug}: old tall cards are back`);
+  const special = ['charging-port', 'vibration-motor', 'camera-lens-cover'].includes(topic.slug);
+  const heroEnd = hub.indexOf('</section>', hub.indexOf('class="page-hero"'));
+  check(special || hub.slice(heroEnd, hub.indexOf('id="model-guides"')) === '</section><section class="content-section hub-guides topic-guides" ', `topics/${topic.slug}: model list is not directly under the hero`);
+  check(sitemap.includes(`<loc>${site.origin}/topics/${topic.slug}/</loc><lastmod>${lm(`topics/${topic.slug}`, topicListOn)}</lastmod>`), `topics/${topic.slug}: lastmod is not ${topicListOn}`);
+  check((hub.match(/<h1[ >]/g) || []).length === 1, `topics/${topic.slug}: needs one h1`);
+}
+
 if (failures.length) {
   console.error(`Static validation failed with ${failures.length} issue(s):`);
   for (const failure of failures) console.error(`- ${failure}`);
@@ -803,3 +826,4 @@ if (failures.length) {
     publicDeployment: true,
   }, null, 2));
 }
+
