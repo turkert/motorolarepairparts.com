@@ -577,3 +577,6 @@ a.inline-link,.inline-link{color:var(--teal);text-decoration:underline;text-deco
 .topic-family h3 span { margin-left: 6px; color: var(--muted); font-size: 13px; font-weight: 650; }
 .topic-guide-links .guide-link-count { text-align: right; }
 @media (max-width: 760px) { .topic-family { margin-top: 14px; } }
+/* 2026-12-13: on phones narrower than 390 px long guide titles widened the page; H1s break after each slash (build) and may wrap a long token as a last resort. */
+.page-hero h1, .article-hero h1 { overflow-wrap: break-word; }
+@media (max-width: 359px) { .page-hero h1, .article-hero h1 { font-size: 13.5vw; } }
