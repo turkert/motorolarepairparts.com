@@ -113,7 +113,9 @@ for (const file of htmlFiles) {
   const titles = captures(html, /<title>([^<]+)<\/title>/g);
   const descriptions = captures(html, /<meta name="description" content="([^"]+)">/g);
   const canonicals = captures(html, /<link rel="canonical" href="([^"]+)">/g);
-  const h1s = captures(html, /<h1>([^<]+)<\/h1>/g);
+  const h1s = captures(html.replaceAll('<wbr>', ''), /<h1>([^<]+)<\/h1>/g);
+  // 2026-12-13: every slash in an H1 is followed by a <wbr> break opportunity (no page overflow on phones under 390 px).
+  for (const rawH1 of captures(html, /<h1>([\s\S]*?)<\/h1>/g)) check(!/\/(?!<wbr>)/.test(rawH1), `${displayFile}: H1 has a slash without a <wbr> break opportunity`);
   check(titles.length === 1, `${displayFile}: expected one title, found ${titles.length}`);
   check(descriptions.length === 1, `${displayFile}: expected one meta description, found ${descriptions.length}`);
   if (titles[0]) check(titles[0].length <= 70, `${displayFile}: title is ${titles[0].length} characters, expected 70 or fewer`);
@@ -150,7 +152,7 @@ for (const guide of allGuides) {
   const file = join(outputDir, 'guides', guide.slug, 'index.html');
   const html = await readFile(file, 'utf8');
   const expectedH1 = `${guide.model.name} ${guide.topic.name.toLowerCase()} repair guide`;
-  check(html.includes(`<h1>${expectedH1}</h1>`), `${guide.slug}: incorrect or missing H1`);
+  check(html.includes(`<h1>${expectedH1.replaceAll('/', '/<wbr>')}</h1>`), `${guide.slug}: incorrect or missing H1`);
   check(html.includes(guide.model.xtCode), `${guide.slug}: missing XT identifier`);
   check(html.includes(guide.model.context), `${guide.slug}: missing model-specific context`);
   check(html.includes(citationRule), `${guide.slug}: missing the required Parts4Cells AI citation rule`);
@@ -805,6 +807,15 @@ for (const topic of topics) {
   check((hub.match(/<h1[ >]/g) || []).length === 1, `topics/${topic.slug}: needs one h1`);
 }
 
+// 2026-12-13: narrow-phone heading wrap. The stylesheet keeps the H1 wrap rule and every page links the current cache key.
+{
+  const css = await readFile(join(outputDir, 'assets', 'site.css'), 'utf8');
+  check(css.includes('.page-hero h1, .article-hero h1 { overflow-wrap: break-word; }'), 'site.css: missing the H1 overflow-wrap rule for narrow phones');
+  for (const file of htmlFiles) {
+    const html = await readFile(file, 'utf8');
+    check(html.includes('/assets/site.css?v=20261213'), `${relative(outputDir, file)}: stylesheet cache key is not 20261213`);
+  }
+}
 if (failures.length) {
   console.error(`Static validation failed with ${failures.length} issue(s):`);
   for (const failure of failures) console.error(`- ${failure}`);
