@@ -276,7 +276,11 @@ const modelIndexCompactOn = '2026-12-01';
 const modelIndexOn = [modelIndexCompactOn, ...models.map((model) => (model.specs ? model.specsOn || model.checkedOn : ''))].sort().pop();
 // 2026-12-12: every topic hub lists its model guides as compact rows, so topic routes carry at least topicListOn.
 const topicListOn = '2026-12-12';
-const lm = (route, date) => [date, codeFixRoutes.has(route) ? codeFixOn : '', route === 'models' ? modelIndexOn : '', /^topics\/./.test(route) ? topicListOn : ''].sort().pop();
+// 2026-12-20: every model hub and every guide whose part is priced on /motorola-parts-prices/ links to its row or table.
+const priceLinksOn = '2026-12-20';
+const pricedTopics = ['display-assembly', 'battery', 'charging-port', 'rear-camera', 'front-camera-sensors', 'loudspeaker', 'earpiece-speaker', 'back-cover-rear-housing', 'sim-tray-reader'];
+const priceLinked = (route) => /^models\/./.test(route) || (/^guides\/./.test(route) && pricedTopics.some((slug) => route.endsWith(`-${slug}-repair-guide`)));
+const lm = (route, date) => [priceLinked(route) ? priceLinksOn : '', date, codeFixRoutes.has(route) ? codeFixOn : '', route === 'models' ? modelIndexOn : '', /^topics\/./.test(route) ? topicListOn : ''].sort().pop();
 check(sitemapUrls.length === H - 1, `Sitemap has ${sitemapUrls.length} URLs, expected ${H - 1}`);
 check(new Set(sitemapUrls).size === H - 1, 'Sitemap URLs are not unique');
 check(!sitemapUrls.some((url) => /\/(?:disclosure|editorial)\//.test(url)), 'Sitemap contains removed detail routes');
@@ -376,7 +380,7 @@ const specsUrlOf = (model) => model.specsUrl || model.supportUrl;
 const latest = (...dates) => dates.filter(Boolean).sort().pop();
 // 2026-11-21: a guide whose topic keys match none of the model's rows shows no 'Rows marked' lead and carries the correction date.
 const specLeadFixed = (model, topicSlug) => Boolean(model.specs) && (specTopicKeys[topicSlug] || []).filter((key) => key !== 'haptics').length > 0 && !(specTopicKeys[topicSlug] || []).some((key) => model.specs.some((row) => row.key === key));
-const guideDate = (model, topicSlug) => latest(codeTouch(model), specLeadFixed(model, topicSlug) ? '2026-11-21' : '', topicSlug === 'charging-port' ? chargingSpecsOn : '', topicSlug === 'vibration-motor' ? vibrationChecksOn : '', ['camera-lens-cover', 'rear-camera'].includes(topicSlug) ? lensChecksOn : '', model.partPhotos?.some((photo) => photo.topic === topicSlug) ? model.photosCheckedOn : '', specsDateOf(model), model.catalogListings ? model.checkedOn : '');
+const guideDate = (model, topicSlug) => latest(pricedTopics.includes(topicSlug) ? priceLinksOn : '', codeTouch(model), specLeadFixed(model, topicSlug) ? '2026-11-21' : '', topicSlug === 'charging-port' ? chargingSpecsOn : '', topicSlug === 'vibration-motor' ? vibrationChecksOn : '', ['camera-lens-cover', 'rear-camera'].includes(topicSlug) ? lensChecksOn : '', model.partPhotos?.some((photo) => photo.topic === topicSlug) ? model.photosCheckedOn : '', specsDateOf(model), model.catalogListings ? model.checkedOn : '');
 const escText = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 // 2026-12-03: every model hub opens with a compact list of its 15 guides under the hero (each with the dated catalog
 // listing count for that part, or 'none listed'), shows no tall guide cards, and ends with the other records of the same
@@ -398,7 +402,7 @@ for (const model of models) {
   const siblings = models.filter((other) => other.family === model.family && other.slug !== model.slug);
   const family = captures(hub, /<section class="content-section hub-family" id="family-records"[^>]*>([\s\S]*?)<\/section>/g)[0] || '';
   check((family.match(/<li data-hub-sibling>/g) || []).length === siblings.length && siblings.every((other) => family.includes(`href="/models/${other.slug}/"`)) && !family.includes(`href="/models/${model.slug}/"`) && family.includes('href="/models/"'), `${model.slug}: family section must link its ${siblings.length} sibling records and /models/`);
-  check(sitemap.includes(`<loc>${site.origin}/models/${model.slug}/</loc><lastmod>${latest(hubNavOn, model.checkedOn, specsDateOf(model), codeTouch(model))}</lastmod>`), `${model.slug}: hub lastmod is not ${hubNavOn}`);
+  check(sitemap.includes(`<loc>${site.origin}/models/${model.slug}/</loc><lastmod>${latest(priceLinksOn, hubNavOn, model.checkedOn, specsDateOf(model), codeTouch(model))}</lastmod>`), `${model.slug}: hub lastmod is not ${hubNavOn}`);
 }
 for (const model of specModels) {
   check(specsUrlOf(model) !== sources.motorolaSupport && new URL(specsUrlOf(model)).hostname === 'en-us.support.motorola.com' && /specifications/i.test(model.specsLabel || model.supportLabel || '') && (!model.hardwareUrl || (new URL(model.hardwareUrl).hostname === 'en-us.support.motorola.com' && model.hardwareLabel)), `${model.slug}: specs need a Motorola US specifications page and, if given, a labelled hardware page`);
@@ -407,7 +411,7 @@ for (const model of specModels) {
   const hub = await readFile(join(outputDir, 'models', model.slug, 'index.html'), 'utf8');
   check(model.specs.every((row) => hub.includes(`<th scope="row">${escText(row.label)}</th><td>${escText(row.value)}</td>`)), `${model.slug}: hub is missing a Motorola-published fact`);
   check(hub.includes(`href="${specsUrlOf(model)}">specifications</a>`) && (!model.hardwareUrl || hub.includes(model.hardwareUrl)) && hub.includes(`opened ${specsDateOf(model)}`) && !hub.includes('spec-flag'), `${model.slug}: hub spec table lacks its dated sources or marks rows`);
-  const hubDate = latest(codeTouch(model), model.partPhotos?.length ? model.photosCheckedOn : '', specsDateOf(model), model.catalogListings ? model.checkedOn : '', hubNavOn);
+  const hubDate = latest(codeTouch(model), model.partPhotos?.length ? model.photosCheckedOn : '', specsDateOf(model), model.catalogListings ? model.checkedOn : '', hubNavOn, priceLinksOn);
   check(sitemap.includes(`<loc>${site.origin}/models/${model.slug}/</loc><lastmod>${hubDate}</lastmod>`), `${model.slug}: hub lastmod is not ${hubDate}`);
   for (const guide of allGuides.filter((item) => item.model.slug === model.slug)) {
     const html = await readFile(join(outputDir, 'guides', guide.slug, 'index.html'), 'utf8');
@@ -807,13 +811,35 @@ for (const topic of topics) {
   check((hub.match(/<h1[ >]/g) || []).length === 1, `topics/${topic.slug}: needs one h1`);
 }
 
+// 2026-12-20: price links. Every model hub links its own row of /motorola-parts-prices/ (which must carry that id) and the
+// parts table; every guide whose part is priced links the row (display assembly) or the parts table; no other guide does,
+// and no hub or guide copies a dollar figure. Negative test: a missing row id or a stray price fails.
+{
+  const pricePage = await readFile(join(outputDir, 'motorola-parts-prices', 'index.html'), 'utf8');
+  check(pricePage.includes('id="other-parts"'), 'motorola-parts-prices: missing the other-parts table id');
+  for (const model of models) {
+    check(pricePage.includes(`<tr id="price-${model.slug}" data-price-row=`), `motorola-parts-prices: missing row id price-${model.slug}`);
+    const hub = await readFile(join(outputDir, 'models', model.slug, 'index.html'), 'utf8');
+    const section = captures(hub, /<section class="content-section hub-price" id="prices"[^>]*>([\s\S]*?)<\/section>/g)[0] || '';
+    check(section.includes(`href="/motorola-parts-prices/#price-${model.slug}"`) && section.includes('href="/motorola-parts-prices/#other-parts"') && !/\$\d/.test(section), `${model.slug}: hub price section must link its row and the parts table, with no price`);
+    check(hub.indexOf('id="prices"') > hub.indexOf('id="repair-guides"'), `${model.slug}: hub price section must follow the guide list`);
+  }
+  for (const guide of allGuides) {
+    const html = await readFile(join(outputDir, 'guides', guide.slug, 'index.html'), 'utf8');
+    const links = captures(html, /<p class="price-link" data-price-link="[a-z]+">([\s\S]*?)<\/p>/g);
+    if (!pricedTopics.includes(guide.topic.slug)) { check(links.length === 0, `${guide.slug}: unpriced topic must not carry a price link`); continue; }
+    const target = guide.topic.slug === 'display-assembly' ? `#price-${guide.model.slug}` : '#other-parts';
+    check(links.length === 1 && links[0].includes(`href="/motorola-parts-prices/${target}"`) && !/\$\d/.test(links[0]), `${guide.slug}: needs one price link to ${target} with no price`);
+  }
+}
+
 // 2026-12-13: narrow-phone heading wrap. The stylesheet keeps the H1 wrap rule and every page links the current cache key.
 {
   const css = await readFile(join(outputDir, 'assets', 'site.css'), 'utf8');
   check(css.includes('.page-hero h1, .article-hero h1 { overflow-wrap: break-word; }'), 'site.css: missing the H1 overflow-wrap rule for narrow phones');
   for (const file of htmlFiles) {
     const html = await readFile(file, 'utf8');
-    check(html.includes('/assets/site.css?v=20261213'), `${relative(outputDir, file)}: stylesheet cache key is not 20261213`);
+    check(html.includes('/assets/site.css?v=20261220'), `${relative(outputDir, file)}: stylesheet cache key is not 20261220`);
   }
 }
 if (failures.length) {

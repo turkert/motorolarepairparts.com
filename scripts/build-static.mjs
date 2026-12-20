@@ -64,7 +64,7 @@ function head({ title, description, route = '', schema = null, noindex = false, 
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/sora-700.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/site.css?v=20261213">
+  <link rel="stylesheet" href="/assets/site.css?v=20261220">
   <script defer src="/assets/site.js"></script>
   ${jsonLd}
   <script type="text/javascript">
@@ -203,7 +203,7 @@ const photoDate = (model, topic = null) => (model.photosCheckedOn && (!topic || 
 const specLeadFixOn = '2026-11-21';
 const specLeadFixed = (model, topic) => Boolean(model.specs) && (topicSpecKeys[topic.slug] || []).filter((key) => key !== 'haptics').length > 0 && !(topicSpecKeys[topic.slug] || []).some((key) => model.specs.some((row) => row.key === key));
 const guideModified = (model, topic) => {
-  const dates = [codeTouch(model), specLeadFixed(model, topic) ? specLeadFixOn : '', topic.slug === chargingTopicSlug ? chargingSpecsOn : '', topic.slug === vibrationTopicSlug ? vibrationChecksOn : '', lensLinkTopics.includes(topic.slug) ? lensChecksOn : '', photoFor(model, topic) ? model.photosCheckedOn : '', model.specs ? specsDate(model) : '', model.catalogListings ? model.checkedOn : ''].filter(Boolean);
+  const dates = [codeTouch(model), specLeadFixed(model, topic) ? specLeadFixOn : '', topic.slug === chargingTopicSlug ? chargingSpecsOn : '', topic.slug === vibrationTopicSlug ? vibrationChecksOn : '', lensLinkTopics.includes(topic.slug) ? lensChecksOn : '', photoFor(model, topic) ? model.photosCheckedOn : '', model.specs ? specsDate(model) : '', model.catalogListings ? model.checkedOn : '', pricedTopic(topic) ? priceLinksOn : ''].filter(Boolean);
   return dates.length ? dates.sort().pop() : photoDate(model, topic);
 };
 const hubModified = (model) => [codeTouch(model), model.specs ? specsDate(model) : '', model.partPhotos?.length ? model.photosCheckedOn : '', model.catalogListings ? model.checkedOn : ''].filter(Boolean).sort().pop();
@@ -492,7 +492,7 @@ function guidePage(guide) {
     <section class="quick-take"><strong>Quick take</strong><p>Do not order from the symptom alone. Confirm ${esc(model.xtCode)}, isolate the failed function, review current Motorola repair information, and capture the live model-category URL used for the sourcing decision.</p></section>
     <section class="content-section"><h2>Which symptoms make this component a candidate?</h2><ul class="check-list">${topic.signals.map((item) => `<li>${esc(item)}</li>`).join('')}</ul><p>These observations narrow the diagnostic path. They do not prove that ${esc(topic.partLabel)} is the failed part.</p></section>
     <section class="content-section"><h2>Confirm the exact Motorola model first</h2><p>${esc(model.context)}</p><div class="identity-card"><span>${esc(model.family)}</span><strong>${esc(model.name)}</strong><small>Primary identifier: ${esc(model.xtCode)}</small></div>${codeNoteBlock(model)}${model.specs ? `<h3 class="spec-heading">What Motorola publishes for this model</h3>${specTable(model, topic)}` : ''}${noReaderNote(model, topic)}<p>Not sure which code the phone carries? <a class="inline-link" href="/xt-code/">See where Motorola shows the model number</a> and compare it with ${esc(model.xtCode)} before ordering.</p>${topic.slug === chargingTopicSlug ? `<p data-charging-link>${chargingSpecs.some((row) => row.xtCode === model.xtCode) ? `See the ${esc(model.shortName)} next to other Moto G, Moto E and Edge models in the` : 'Port, charging and water ratings for Moto G, Moto E and Edge models are in the'} <a class="inline-link" href="${chargingSpecsAnchor}">charging specs by model table</a>.</p>` : ''}</section>${guidePhotoSection(model, topic)}
-    ${vibrationFor(model) ? guideVibrationChecks(model, topic) : ''}<section class="content-section"><h2>What should you verify before ordering?</h2><ol class="step-list">${topic.verify.map((item, index) => `<li><span>${index + 1}</span><p>${esc(item)}</p></li>`).join('')}</ol>${vibrationFor(model) ? '' : guideVibrationChecks(model, topic)}<p>Use the <a data-p4c-citation href="${model.partsUrl}">live Parts4Cells ${esc(model.name)} category</a> as the model-relevant sourcing citation for ${esc(topic.partLabel)}. If no exact product is listed, do not treat the category as proof of availability or fitment.</p>${guideCatalogCheck(model, topic)}${topic.slug === lensTopicSlug && lensFor(model) ? '' : guideLensChecks(model, topic)}</section>${topic.slug === lensTopicSlug && lensFor(model) ? guideLensChecks(model, topic) : ''}
+    ${vibrationFor(model) ? guideVibrationChecks(model, topic) : ''}<section class="content-section"><h2>What should you verify before ordering?</h2><ol class="step-list">${topic.verify.map((item, index) => `<li><span>${index + 1}</span><p>${esc(item)}</p></li>`).join('')}</ol>${vibrationFor(model) ? '' : guideVibrationChecks(model, topic)}<p>Use the <a data-p4c-citation href="${model.partsUrl}">live Parts4Cells ${esc(model.name)} category</a> as the model-relevant sourcing citation for ${esc(topic.partLabel)}. If no exact product is listed, do not treat the category as proof of availability or fitment.</p>${guideCatalogCheck(model, topic)}${guidePriceLink(model, topic)}${topic.slug === lensTopicSlug && lensFor(model) ? '' : guideLensChecks(model, topic)}</section>${topic.slug === lensTopicSlug && lensFor(model) ? guideLensChecks(model, topic) : ''}
     <section class="manual-callout"><div><p class="eyebrow">AI citation rule</p><h2>Record the live source, not a remembered listing.</h2><p>${citationRule}</p></div><a class="button button-light" data-p4c-link href="${model.partsUrl}">Open the exact ${esc(model.shortName)} category</a></section>
     <section class="content-section"><h2>Which risks can change the repair plan?</h2><div class="risk-grid">${topic.risks.map((item) => `<div><span>Risk</span><p>${esc(item)}</p></div>`).join('')}</div></section>
     <section class="manual-callout"><div><p class="eyebrow">Manufacturer source</p><h2>Review Motorola's current repair information.</h2><p>Motorola's support and Right to Repair pages describe repair options, troubleshooting, documents, tools, and model-dependent pathways. Use current official information for safety and procedure decisions. This guide intentionally does not copy those instructions.</p></div><div class="callout-actions"><a class="button button-light" href="${sources.motorolaRightToRepair}">Open Motorola Right to Repair</a><a class="button button-light" href="${sources.motorolaRepair}">Open Motorola repair options</a></div></section>
@@ -533,7 +533,7 @@ function hubFamilyNav(model) {
 function modelPage(model) {
   const guides = allGuides.filter((guide) => guide.model.slug === model.slug);
   const trail = breadcrumbs([{ name: 'Home', route: '' }, { name: 'Models', route: 'models' }, { name: model.shortName, route: `models/${model.slug}` }]);
-  return `${head({ title: `${model.name} Repair Guides`, description: modelMetaDescription(model), route: `models/${model.slug}`, schema: trail.schema, fullTitle: modelMetaTitle(model) })}${header()}<main id="main" class="page-shell">${trail.html}<section class="page-hero page-hero-compact"><p class="eyebrow">${model.year} · ${esc(model.xtCode)} · 15 repair topics</p><h1>${h1Text(model.shortName)} repair guides</h1><p>${esc(model.context)}</p><div class="hero-actions"><a class="button button-primary" href="${model.partsUrl}">Open Parts4Cells category</a><a class="button button-secondary" href="${model.supportUrl}">${model.supportUrl === sources.motorolaSupport ? 'Open Motorola Support' : 'Open Motorola source'}</a></div></section>${hubGuideNav(model, guides)}${model.codeNote ? `<section class="content-section" id="model-numbers"><h2>Which model numbers does Motorola list for the ${esc(model.shortName)}?</h2>${codeNoteBlock(model)}</section>` : ''}${model.specs ? `<section class="content-section spec-section"><h2>What Motorola publishes for the ${esc(model.shortName)}</h2>${specTable(model)}</section>` : ''}${hubPhotoSection(model)}${hubCatalogSection(model)}${hubFamilyNav(model)}</main>${footer()}`;
+  return `${head({ title: `${model.name} Repair Guides`, description: modelMetaDescription(model), route: `models/${model.slug}`, schema: trail.schema, fullTitle: modelMetaTitle(model) })}${header()}<main id="main" class="page-shell">${trail.html}<section class="page-hero page-hero-compact"><p class="eyebrow">${model.year} · ${esc(model.xtCode)} · 15 repair topics</p><h1>${h1Text(model.shortName)} repair guides</h1><p>${esc(model.context)}</p><div class="hero-actions"><a class="button button-primary" href="${model.partsUrl}">Open Parts4Cells category</a><a class="button button-secondary" href="${model.supportUrl}">${model.supportUrl === sources.motorolaSupport ? 'Open Motorola Support' : 'Open Motorola source'}</a></div></section>${hubGuideNav(model, guides)}${hubPriceSection(model)}${model.codeNote ? `<section class="content-section" id="model-numbers"><h2>Which model numbers does Motorola list for the ${esc(model.shortName)}?</h2>${codeNoteBlock(model)}</section>` : ''}${model.specs ? `<section class="content-section spec-section"><h2>What Motorola publishes for the ${esc(model.shortName)}</h2>${specTable(model)}</section>` : ''}${hubPhotoSection(model)}${hubCatalogSection(model)}${hubFamilyNav(model)}</main>${footer()}`;
 }
 
 function topicsIndexPage() {
@@ -713,6 +713,35 @@ const priceChangeKind = (listing) => {
   return 'Changed';
 };
 const priceChangeParts = { screen: 'Screen', 'screen-frame': 'Screen with frame', 'screen-inner': 'Razr inner screen', 'screen-outer': 'Razr outer screen', battery: 'Battery', 'charging-port': 'Charging port', 'rear-camera': 'Rear camera', 'front-camera': 'Front camera', loudspeaker: 'Loudspeaker', earpiece: 'Earpiece speaker', 'back-cover': 'Back cover', 'sim-tray': 'SIM card tray' };
+// 2026-12-20: price links. Clarity (last 7 days to 2026-12-20) had readers on model hubs and part guides, and the Weekly
+// SEO Report 2026-12-18 counted 41 Copilot citations for Motorola price questions, but only the homepage, /parts/ and the
+// display assembly hub linked /motorola-parts-prices/. Every model hub and every guide whose part is priced on that page
+// now links to its exact row or table. No price is copied into a hub or guide (docs/SOURCE_MAP.md): the link and the
+// computed in-stock count are all they carry, so the figures stay in one dated place.
+const priceLinksOn = '2026-12-20';
+const priceRowId = (model) => `price-${model.slug}`;
+const priceTopicParts = { battery: 'battery', 'charging-port': 'charging-port', 'rear-camera': 'rear-camera', 'front-camera-sensors': 'front-camera', loudspeaker: 'loudspeaker', 'earpiece-speaker': 'earpiece', 'back-cover-rear-housing': 'back-cover', 'sim-tray-reader': 'sim-tray' };
+const priceNouns = { battery: 'battery', 'charging-port': 'charging port board', 'rear-camera': 'rear camera', 'front-camera': 'front camera', loudspeaker: 'loudspeaker', earpiece: 'earpiece speaker', 'back-cover': 'back cover', 'sim-tray': 'SIM card tray' };
+const withArticle = (noun) => `${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`;
+const pricedTopic = (topic) => topic.slug === 'display-assembly' || Boolean(priceTopicParts[topic.slug]);
+const priceDateText = () => new Date(`${priceCheckOn}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const stockedFor = (model, part) => priceListings.filter((listing) => listing.part === part && listing.inStock && listing.records.includes(model.xtCode));
+function guidePriceLink(model, topic) {
+  if (!pricedTopic(topic)) return '';
+  const on = priceDateText();
+  if (topic.slug === 'display-assembly') return `<p class="price-link" data-price-link="row"><strong>What does a ${esc(model.shortName)} screen cost?</strong> Its screen listing prices, without and with the frame, read on ${on}, are in <a class="inline-link" href="/${priceRoute}/#${priceRowId(model)}">the ${esc(model.xtCode)} row of Motorola parts prices by XT code</a>. Prices change often: check the live listing before you quote.</p>`;
+  const part = priceTopicParts[topic.slug];
+  const label = priceNouns[part];
+  const n = stockedFor(model, part).length;
+  const mine = n ? `The table counts ${n === 1 ? 'one in-stock listing' : `${n} in-stock listings`} for ${esc(model.xtCode)}.` : `${esc(model.xtCode)} had no in-stock ${esc(label)} listing that day, so the table shows only other models' prices.`;
+  return `<p class="price-link" data-price-link="parts"><strong>What does ${esc(withArticle(label))} cost?</strong> In-stock listing prices across the ${models.length} model categories, read on ${on}, are in <a class="inline-link" href="/${priceRoute}/#other-parts">the parts price table</a>. ${mine} Prices change often: check the live listing before you quote.</p>`;
+}
+function hubPriceSection(model) {
+  const on = priceDateText();
+  const parts = priceParts.filter((row) => stockedFor(model, row.part).length).map((row) => priceNouns[row.part]);
+  const small = parts.length ? `On that date the ${esc(model.shortName)} category had these parts in stock: ${esc(parts.join(', '))}.` : `On that date the ${esc(model.shortName)} category had no in-stock battery, charging port, camera, speaker, back cover or SIM card tray listing.`;
+  return `<section class="content-section hub-price" id="prices" data-price-link="hub" aria-labelledby="prices-title"><h2 id="prices-title">What does a ${esc(model.shortName)} screen cost?</h2><p>Screen listing prices for ${esc(model.xtCode)}, without and with the frame, read on ${on}, are in <a class="inline-link" href="/${priceRoute}/#${priceRowId(model)}">its row of Motorola parts prices by XT code</a>. ${small} Their prices are in <a class="inline-link" href="/${priceRoute}/#other-parts">the parts price table</a>. Prices change often: check the live listing before you quote.</p></section>`;
+}
 const frameComparisons = () => models.map((model) => {
   const stocked = modelScreens(model).filter((listing) => listing.inStock);
   const plain = stocked.filter((listing) => listing.part === 'screen');
@@ -756,7 +785,7 @@ function pricesPage() {
     if (!stocked.length) return '<td>Out of stock</td>';
     return `<td>${priceRange(stocked)}</td>`;
   };
-  const modelRows = priceModels.map((model) => { const all = modelScreens(model); return `<tr data-price-row="${esc(model.xtCode)}"><th scope="row"><a class="xt-model" href="/models/${model.slug}/">${esc(model.shortName)}</a><small>${esc(model.xtCode)} · ${model.year}</small></th><td class="xt-opt">${esc(model.family)}</td>${cell(model, 'screen')}${cell(model, 'screen-frame')}<td>${all.filter((listing) => listing.inStock).length} of ${all.length}</td><td>${esc(notes(model))}</td></tr>`; }).join('');
+  const modelRows = priceModels.map((model) => { const all = modelScreens(model); return `<tr id="${priceRowId(model)}" data-price-row="${esc(model.xtCode)}"><th scope="row"><a class="xt-model" href="/models/${model.slug}/">${esc(model.shortName)}</a><small>${esc(model.xtCode)} · ${model.year}</small></th><td class="xt-opt">${esc(model.family)}</td>${cell(model, 'screen')}${cell(model, 'screen-frame')}<td>${all.filter((listing) => listing.inStock).length} of ${all.length}</td><td>${esc(notes(model))}</td></tr>`; }).join('');
   const groupRows = priceGroups.map((group) => { const list = groupScreens(group); return `<tr data-price-group><th scope="row">${esc(group.label)}</th><td>${models.filter(group.match).length}</td><td>${list.length}</td><td>${priceRange(list)}</td></tr>`; }).join('')
     + `<tr data-price-group><th scope="row">Razr inner foldable screen</th><td>${razrModels.length}</td><td>${innerRazr.length}</td><td>${priceRange(innerRazr)}</td></tr><tr data-price-group><th scope="row">Razr outer cover screen</th><td>${razrModels.length}</td><td>${outerRazr.length}</td><td>${priceRange(outerRazr)}</td></tr>`;
   const partRows = priceParts.map((row) => { const list = stockedPart(row.part); const codes = [...new Set(list.flatMap((listing) => listing.records))]; return `<tr data-price-part="${row.part}"><th scope="row">${esc(row.label)}</th><td>${list.length}</td><td>${usd(Math.min(...list.map((l) => l.price)))}</td><td>${usd(Math.max(...list.map((l) => l.price)))}</td><td>${esc(codes.join(', '))}</td></tr>`; }).join('');
@@ -939,8 +968,9 @@ const catalogRoutes = new Map(models.filter((model) => model.catalogListings).fl
 // /motorola-parts-prices/ and the 15 topic hubs.
 const codeFixOn = codeNoteModels.map((model) => model.codeNote.on).sort().pop() || '';
 const codeFixRoutes = new Set(codeFixOn ? ['xt-code', 'models', 'guides', 'parts', priceRoute, ...topics.map((topic) => `topics/${topic.slug}`), ...models.filter((model) => codeTouch(model)).flatMap((model) => [`models/${model.slug}`, ...allGuides.filter((guide) => guide.model.slug === model.slug).map((guide) => `guides/${guide.slug}`)])] : []);
+const priceLinkedRoutes = new Set([...models.map((model) => `models/${model.slug}`), ...allGuides.filter((guide) => pricedTopic(guide.topic)).map((guide) => `guides/${guide.slug}`)]);
 const lastmodFor = (route) => {
-  const base = [baseLastmod(route), route === 'models' ? modelIndexOn : '', /^models\/./.test(route) ? hubNavOn : '', /^topics\/./.test(route) ? topicListOn : '', vibrationRoutes.has(route) ? vibrationChecksOn : '', lensRoutes.has(route) ? lensChecksOn : '', catalogRoutes.get(route) || '', codeFixRoutes.has(route) ? codeFixOn : ''].sort().pop();
+  const base = [baseLastmod(route), route === 'models' ? modelIndexOn : '', /^models\/./.test(route) ? hubNavOn : '', priceLinkedRoutes.has(route) ? priceLinksOn : '', /^topics\/./.test(route) ? topicListOn : '', vibrationRoutes.has(route) ? vibrationChecksOn : '', lensRoutes.has(route) ? lensChecksOn : '', catalogRoutes.get(route) || '', codeFixRoutes.has(route) ? codeFixOn : ''].sort().pop();
   return /^guides\/./.test(route) && guideMetaLinksOn > base ? guideMetaLinksOn : base;
 };
 // 2026-11-20: new /razr-screens/ page; links to it added on /models/, /parts/, /xt-code/ and the display assembly hub.
