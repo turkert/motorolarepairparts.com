@@ -580,3 +580,7 @@ a.inline-link,.inline-link{color:var(--teal);text-decoration:underline;text-deco
 /* 2026-12-13: on phones narrower than 390 px long guide titles widened the page; H1s break after each slash (build) and may wrap a long token as a last resort. */
 .page-hero h1, .article-hero h1 { overflow-wrap: break-word; }
 @media (max-width: 359px) { .page-hero h1, .article-hero h1 { font-size: 13.5vw; } }
+/* 2026-12-20: price links on model hubs and priced part guides */
+.price-link { max-width: 760px; margin: 16px 0 0; color: #4f525a; font-size: 15px; line-height: 1.6; }
+.price-link strong { color: var(--ink); font-weight: 700; }
+.hub-price p { max-width: 760px; }
