@@ -839,7 +839,36 @@ for (const topic of topics) {
   check(css.includes('.page-hero h1, .article-hero h1 { overflow-wrap: break-word; }'), 'site.css: missing the H1 overflow-wrap rule for narrow phones');
   for (const file of htmlFiles) {
     const html = await readFile(file, 'utf8');
-    check(html.includes('/assets/site.css?v=20261220'), `${relative(outputDir, file)}: stylesheet cache key is not 20261220`);
+    check(html.includes('/assets/site.css?v=20261227'), `${relative(outputDir, file)}: stylesheet cache key is not 20261227`);
+  }
+}
+
+// 2026-12-27: no layout shift from web fonts. Every @font-face uses font-display optional, every font file exists,
+// and every page preloads each font file before the stylesheet so it arrives in time to be used.
+{
+  const css = await readFile(join(outputDir, 'assets', 'site.css'), 'utf8');
+  const faces = css.match(/@font-face\s*\{[^}]*\}/g) || [];
+  check(faces.length === 4, `site.css: expected 4 @font-face rules, found ${faces.length}`);
+  const fontUrls = [];
+  for (const face of faces) {
+    check(/font-display:\s*optional/.test(face), `site.css: @font-face without font-display optional: ${face.slice(0, 80)}`);
+    const url = (face.match(/url\(([^)]+)\)/) || [])[1];
+    check(Boolean(url), `site.css: @font-face without a url: ${face.slice(0, 80)}`);
+    if (url) {
+      fontUrls.push(url.replace(/["']/g, ''));
+      try { await readFile(join(outputDir, url.replace(/["']/g, '').replace(/^\//, ''))); } catch { check(false, `site.css: font file missing: ${url}`); }
+    }
+  }
+  check(!/font-display:\s*swap/.test(css), 'site.css: font-display swap reflows text when the font arrives');
+  for (const file of htmlFiles) {
+    const html = await readFile(file, 'utf8');
+    const head = html.split('</head>')[0];
+    const cssAt = head.indexOf('/assets/site.css');
+    for (const url of fontUrls) {
+      const tag = `<link rel="preload" href="${url}" as="font" type="font/woff2" crossorigin>`;
+      const at = head.indexOf(tag);
+      check(at !== -1 && at < cssAt, `${relative(outputDir, file)}: missing font preload before the stylesheet for ${url}`);
+    }
   }
 }
 if (failures.length) {
