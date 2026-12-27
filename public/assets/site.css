@@ -532,10 +532,11 @@ footer strong { font-size: 20px; } footer p { margin: 8px 0 0; color: var(--mute
 @media (max-width: 760px) { .hub-guides, .hub-family { margin-bottom: 40px; padding: 20px 18px 14px; border-radius: 20px; } .hub-guides h2, .hub-family h2 { font-size: 22px; } }
 
 /* ===== motorolarepairparts.com identity layer (DESIGN.md 2026-12-09): code decoder, Sora + Source Sans 3, deep teal, amber, off-white, 6px corners ===== */
-@font-face{font-family:Sora;src:url(/assets/fonts/sora-600.woff2) format("woff2");font-weight:600;font-display:swap}
-@font-face{font-family:Sora;src:url(/assets/fonts/sora-700.woff2) format("woff2");font-weight:700;font-display:swap}
-@font-face{font-family:"Source Sans 3";src:url(/assets/fonts/sourcesans-400.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"Source Sans 3";src:url(/assets/fonts/sourcesans-600.woff2) format("woff2");font-weight:600;font-display:swap}
+/* 2026-12-27: font-display optional plus a preload of all four files in every page head, so a late font never reflows the page (Clarity CLS 0.38 poor; Playwright traced every layout shift to the font swap). */
+@font-face{font-family:Sora;src:url(/assets/fonts/sora-600.woff2) format("woff2");font-weight:600;font-display:optional}
+@font-face{font-family:Sora;src:url(/assets/fonts/sora-700.woff2) format("woff2");font-weight:700;font-display:optional}
+@font-face{font-family:"Source Sans 3";src:url(/assets/fonts/sourcesans-400.woff2) format("woff2");font-weight:400;font-display:optional}
+@font-face{font-family:"Source Sans 3";src:url(/assets/fonts/sourcesans-600.woff2) format("woff2");font-weight:600;font-display:optional}
 :root{--ink:#14292a;--muted:#4f6364;--paper:#f7f5f0;--line:rgba(15,61,62,.16);--blue:#0f3d3e;--violet:#0f3d3e;--coral:#f2a541;--mint:#f2e3c4;--amber:#f2a541;--teal:#0f3d3e}
 body{font-family:"Source Sans 3",system-ui,sans-serif;font-size:18.5px;line-height:1.6;background:var(--paper)}
 h1,h2,h3,.brand,.eyebrow,.button,nav a{font-family:Sora,system-ui,sans-serif}
